@@ -1,6 +1,6 @@
 /* Serena (antes Cuentas Claras): guarda la app en el celular para que abra sin señal.
    Los datos nunca pasan por aquí: van directo a la hoja de Google. */
-const VERSION = 'serena-v18-0-1';
+const VERSION = 'serena-v18-0-2';
 /* 18 · El caché lleva la dirección de la app: si en el mismo dominio hay dos copias (la de siempre y una de prueba),
    ninguna borra la de la otra. Al activarse, borra solo los cachés viejos que guardaban archivos de su propia dirección. */
 const ALCANCE = self.registration.scope;
