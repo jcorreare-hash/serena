@@ -1,0 +1,30 @@
+{
+  "name": "Serena",
+  "short_name": "Serena",
+  "description": "Su plata en calma: cuánto puede gastar hoy, para qué es cada peso, sus metas y cuándo queda libre de deudas, con el cielo de Medellín.",
+  "lang": "es-CO",
+  "start_url": "./#hoy",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06041A",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
