@@ -2,7 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-tNJAnM+ICGQNYBNU3YK6rW0iTUEQfO4crhKcmd0znU4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-abEFRN3hQwCTomC7Gt995oEiGMV+lDohZSMjEKkAKro='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Serena</title>
 <meta name="description" content="Sus finanzas al día: gastos por quincena, ingresos, lo que le deben, el ritual de pago, el colchón y las deudas.">
@@ -977,6 +977,20 @@ body.discreto input[inputmode="numeric"]:not(:focus) { -webkit-text-security: di
 :root[data-cielo] .franja-sup { display: block; position: fixed; inset: 0; z-index: 40; pointer-events: none; background: var(--cielo-fondo);
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(env(safe-area-inset-top, 0px) - 8px + var(--franja-extra, 0px)), transparent calc(env(safe-area-inset-top, 0px) + 10px + var(--franja-extra, 0px)));
   mask-image: linear-gradient(180deg, #000 0, #000 calc(env(safe-area-inset-top, 0px) - 8px + var(--franja-extra, 0px)), transparent calc(env(safe-area-inset-top, 0px) + 10px + var(--franja-extra, 0px))); }
+/* 18.1 · Me entró y Presté se abren como hoja desde abajo, igual que Mover plata. */
+:root .cc-hoja form.fh.card, :root[data-cielo] .cc-hoja form.fh.card { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; -webkit-backdrop-filter: none; backdrop-filter: none; display: block; }
+.cc-hoja form.fh .cc-dea select, .cc-hoja form.fh .cc-dea input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
+.cc-hoja form.fh .cab { display: flex; justify-content: space-between; align-items: center; }
+.cc-hoja form.fh #ingReparto, .cc-hoja form.fh #ingCubreWrap, .cc-hoja form.fh .cc-aviso, .cc-hoja form.fh #presCosto { margin-top: 10px; }
+.cc-hoja form.fh .cc-aviso:empty { display: none; }
+.fh-fila { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 12px; align-items: stretch; }
+.fh-fecha { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; border-radius: 14px; background: var(--surface); color: var(--ink); min-height: 48px; }
+.fh-fecha input[type="date"] { all: unset; font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--ink); min-width: 0; width: 118px; }
+.fh-fila > input { min-height: 48px; margin: 0; }
+.cc-hoja form.fh .primary { width: 100%; margin-top: 16px; }
+.cc-hoja form.fh #ingSugerido:empty { display: none; }
+/* 18.0.3 · Lo que la app lleva al principio de la pantalla (scrollIntoView) queda debajo de la franja de la hora, no tapado. */
+:root[data-cielo] [id] { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 58px); }
 /* ---------- Encabezado: periodo a la izquierda, ojo y ajustes a la derecha; debajo, el saludo ---------- */
 :root[data-cielo] .app { gap: 16px; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 :root[data-cielo] .top { display: grid; grid-template-columns: auto 1fr auto auto; grid-template-rows: auto auto; align-items: center; gap: 0 8px; }
@@ -2236,9 +2250,10 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     </div>
     <p id="puenteAviso" class="aviso error" hidden>Para guardar ingresos y préstamos falta actualizar el puente de su hoja: vuelva a pegar el código del puente en Apps Script y publique una versión nueva.</p>
 
-    <form id="formIngreso" class="card" autocomplete="off" novalidate>
+    <form id="formIngreso" class="card fh" autocomplete="off" novalidate>
+      <label class="cc-monto"><small>$</small><input id="ingMonto" type="text" inputmode="numeric" placeholder="0" aria-label="Valor"></label>
       <div id="ingInfoTxt"></div>
-      <div>
+      <div class="cc-dea">
         <div class="cab"><label class="lbl" for="ingTipo">Qué entró</label><span id="ingInfoBtn"></span></div>
         <select id="ingTipo" class="sel-grande">
           <option value="negocio">Negocio o venta</option>
@@ -2248,46 +2263,42 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
           <option value="reembolso">Reembolso (caja menor, refrigerios)</option>
           <option value="otro">Otro ingreso</option>
         </select>
+        <div id="ingPrestamoWrap" hidden>
+          <label class="lbl" for="ingPrestamos">Quién le pagó</label>
+          <select id="ingPrestamos" class="sel-grande"></select>
+        </div>
+        <div id="ingDestinosWrap">
+          <label class="lbl" id="ingDestinoLbl" for="ingDestino">A dónde va</label>
+          <select id="ingDestino" class="sel-grande"></select>
+          <p class="hint" id="ingDestinoSug" style="margin:6px 0 0"></p>
+        </div>
       </div>
-      <div id="ingPrestamoWrap" hidden>
-        <label class="lbl" for="ingPrestamos">Quién le pagó</label>
-        <select id="ingPrestamos" class="sel-grande"></select>
-      </div>
-      <div class="row2">
-        <div><label for="ingMonto" class="lbl">Valor</label><input id="ingMonto" type="text" inputmode="numeric" placeholder="$ 0"></div>
-        <div><label for="ingFecha" class="lbl">Fecha</label><input id="ingFecha" type="date"></div>
-      </div>
-      <div><label for="ingConcepto" class="lbl">Concepto</label><input id="ingConcepto" type="text" maxlength="60" placeholder="Ej: Reembolso refrigerios" autocapitalize="sentences"></div>
       <div id="ingCubreWrap" hidden>
         <span class="lbl">¿Qué adelantos de caja menor cubre?</span>
         <div class="lista-chk" id="ingCubre"></div>
       </div>
-      <div id="ingDestinosWrap">
-        <label class="lbl" id="ingDestinoLbl" for="ingDestino">A dónde va</label>
-        <select id="ingDestino" class="sel-grande"></select>
-        <p class="hint" id="ingDestinoSug" style="margin:6px 0 0"></p>
-      </div>
       <div id="ingReparto" class="reparto" hidden></div>
+      <div class="fh-fila"><label class="fh-fecha"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><input id="ingFecha" type="date" aria-label="Fecha"></label><input id="ingConcepto" type="text" maxlength="60" placeholder="Concepto (opcional)" autocapitalize="sentences" aria-label="Concepto"></div>
+      <div id="ingTec"></div>
       <button type="submit" class="primary" id="ingGuardar">Registrar</button>
       <p class="hint" id="ingSugerido"></p>
     </form>
 
-    <form id="formPrestamo" class="card" autocomplete="off" novalidate hidden>
-      <div class="seg" id="presTipoSeg" role="group" aria-label="Tipo de préstamo"><button type="button" data-prestipo="persona" aria-pressed="true">A una persona</button><button type="button" data-prestipo="trabajo" aria-pressed="false">Del trabajo</button></div>
-      <div class="row2">
-        <div><label for="presPersona" class="lbl" id="presPersonaLbl">A quién</label><input id="presPersona" type="text" maxlength="40" list="personasList" autocapitalize="words" placeholder="Nombre"></div>
-        <div><label for="presMonto" class="lbl">Valor</label><input id="presMonto" type="text" inputmode="numeric" placeholder="$ 0"></div>
-      </div>
-      <datalist id="personasList"></datalist>
-      <div class="row2">
-        <div><label for="presNota" class="lbl">Nota</label><input id="presNota" type="text" maxlength="60" placeholder="Opcional" autocapitalize="sentences"></div>
-        <div><label for="presFecha" class="lbl">Fecha</label><input id="presFecha" type="date"></div>
-      </div>
-      <div>
-        <label class="lbl" for="presOrigenes">De dónde salió la plata</label>
+    <form id="formPrestamo" class="card fh" autocomplete="off" novalidate hidden>
+      <label class="cc-monto"><small>$</small><input id="presMonto" type="text" inputmode="numeric" placeholder="0" aria-label="Valor"></label>
+      <div class="cc-dea">
+        <label class="lbl" for="presTipoSel">Qué fue</label>
+        <select id="presTipoSel" class="sel-grande"><option value="persona">Préstamo a una persona</option><option value="trabajo">Adelanto del trabajo</option></select>
+        <label for="presPersona" class="lbl" id="presPersonaLbl">Nombre</label>
+        <input id="presPersona" type="text" maxlength="40" list="personasList" autocapitalize="words" placeholder="Nombre de la persona">
+        <label class="lbl" for="presOrigenes">De dónde sale</label>
         <select id="presOrigenes" class="sel-grande"></select>
       </div>
+      <datalist id="personasList"></datalist>
       <p class="hint" id="presCosto" hidden></p>
+      <div class="cc-aviso ok" id="presAviso"></div>
+      <div class="fh-fila"><label class="fh-fecha"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><input id="presFecha" type="date" aria-label="Fecha"></label><input id="presNota" type="text" maxlength="60" placeholder="Nota (opcional)" autocapitalize="sentences" aria-label="Nota"></div>
+      <div id="presTec"></div>
       <button type="submit" class="primary" id="presGuardar">Registrar</button>
     </form>
 
@@ -2433,7 +2444,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function tarjetas() { return MEDIOS.filter(function (m) { return m.tarjeta; }); }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  var VERSION_APP = '18.0.2';
+  var VERSION_APP = '18.1';
   var TABS = ['hoy', 'plata', 'pago', 'metas', 'mes', 'ajustes'];
   var COLECCIONES = ['gastos', 'ingresos', 'dias', 'deudas', 'pagos', 'config', 'prestamos', 'abonos', 'cuadres', 'retiros'];
   var LS = { conn: 'bolsillos.conexion', datos: 'bolsillos.datos', cola: 'bolsillos.cola', sync: 'bolsillos.sync', navegador: 'bolsillos.navegador', puente: 'bolsillos.puente', discreto: 'bolsillos.discreto', bloqueo: 'bolsillos.bloqueo', cubrir: 'bolsillos.cubrir' };
@@ -2534,6 +2545,14 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var v = parseInt(ent.replace(/\D/g, ''), 10) || 0;
     if (dec) v = Math.round(v + Number('0.' + dec));
     return v; // como antes: sin signo
+  }
+  /* 18.0.3 · Abrir un formulario sin que la pantalla salte: solo se mueve si el formulario quedó tapado arriba
+     o tan abajo que no se ve el primer campo; y entonces queda justo debajo de la franja de la hora. */
+  function verSinSaltar(el) {
+    if (!el || el.hidden) return;
+    var r = el.getBoundingClientRect(), tope = parseFloat(getComputedStyle(el).scrollMarginTop) || 0, h = window.innerHeight || 800;
+    if (r.top >= tope && r.top <= h - 200) return; // se ve el primer campo: no se mueve nada
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function miles(n) { return n ? Math.round(Number(n)).toLocaleString('es-CO') : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -3567,9 +3586,30 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   }
   /* Hojas: la de "Su plata hoy" (S.abiertos.dd) y las de v16 (S.hoja: mover, cuadre). Se pintan sobre la pantalla. */
   function hojaActual() { if (S.abiertos.dd && S.tab === 'hoy' && S.per.inicio === periodoDe(hoy()).inicio) return 'dd'; return S.hoja || ''; }
+  /* 18.1 · Me entró y Presté viven en la página, pero se muestran dentro de la hoja: el formulario se mueve a la hoja
+     (conserva sus eventos) y vuelve a su sitio al cerrarla. */
+  function devolverForms() {
+    ['formIngreso', 'formPrestamo'].forEach(function (id) { var fo = $(id), ph = $('ph-' + id); if (fo && ph && fo.previousSibling !== ph) ph.parentNode.insertBefore(fo, ph.nextSibling); });
+    var el = $('ccHoja'); if (el) el.removeAttribute('data-form');
+  }
+  function montarFormHoja(k) {
+    var el = $('ccHoja'), f = $('ccHojaFondo'), host = $('tab-' + S.tab) || document.body, fo = $(k === 'pres' ? 'formPrestamo' : 'formIngreso');
+    if (el.parentNode !== host) { host.appendChild(f); host.appendChild(el); }
+    if (el.hidden || el.getAttribute('data-form') !== k) {
+      devolverForms();
+      el.innerHTML = '<div class="ch-top"><div class="asa"></div><div class="h1">' + (k === 'pres' ? 'Presté plata' : 'Me entró plata') +
+        '<button type="button" class="cc-cerrar" data-cc-cerrar="1" aria-label="Cerrar">' + svg('cerrar', 16) + '</button></div></div><div class="ch-cuerpo"></div>';
+      el.setAttribute('data-form', k);
+      el.querySelector('.ch-cuerpo').appendChild(fo);
+    }
+    el.hidden = false; f.hidden = false; fo.hidden = false; document.body.classList.add('cc-hoja-abierta');
+  }
+  function abrirFormHoja(k) { if (k === 'pres' && !S.presOrigen && catPorAsignar()) S.presOrigen = 'bol:' + catPorAsignar().id; S.plataForm = k; S.plataVista = k; S.hoja = 'f:' + k; if (S.tab !== 'plata') irA('plata'); else render(); renderHoja(); }
   function renderHoja() {
     var h = hojaActual(), el = $('ccHoja'), f = $('ccHojaFondo');
     if (!el) return;
+    if (h === 'f:ing' || h === 'f:pres') { montarFormHoja(h.slice(2)); return; }
+    if (el.getAttribute('data-form')) { devolverForms(); el.innerHTML = ''; if (S.plataForm) { S.plataForm = null; var fi = $('formIngreso'), fp = $('formPrestamo'); if (fi) fi.hidden = true; if (fp) fp.hidden = true; } }
     if (!h) { el.hidden = true; f.hidden = true; document.body.classList.remove('cc-hoja-abierta'); return; }
     var html = '';
     if (h === 'dd') { var p = S.per; html = hojaDia(bolsaDia(p), p); }
@@ -4567,6 +4607,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       }
     } else if (monto) html += '<div class="fuerte"><span>' + esc(lugar) + '</span><span class="num">' + fmt(monto) + '</span></div>';
     box.hidden = !html; box.innerHTML = html;
+    if ($('ingGuardar')) $('ingGuardar').textContent = monto ? 'Registrar ' + fmt(monto) : 'Registrar';
   }
   /* Destinos de un ingreso (v13: lista desplegable por grupos): ahorro, para gastar, bolsillos del banco y abonar a una deuda. */
   function gruposDestino() {
@@ -4661,9 +4702,11 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if (document.activeElement !== $('presOrigenes')) $('presOrigenes').innerHTML = opcionesOrigen(S.presOrigen);
     var trab = S.presTipo === 'trabajo';
     document.querySelectorAll('[data-prestipo]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-prestipo') === (trab ? 'trabajo' : 'persona'))); });
-    $('presPersonaLbl').textContent = trab ? 'Entidad' : 'A quién';
-    $('presPersona').placeholder = trab ? 'Ej: FUPET' : 'Nombre';
-    $('presNota').placeholder = trab ? 'Para qué' : 'Opcional';
+    $('presPersonaLbl').textContent = trab ? 'Entidad' : 'Nombre';
+    $('presPersona').placeholder = trab ? 'Ej: FUPET' : 'Nombre de la persona';
+    $('presNota').placeholder = trab ? 'Para qué (ej: refrigerios)' : 'Nota (opcional)';
+    if ($('presTipoSel') && $('presTipoSel').value !== (trab ? 'trabajo' : 'persona')) $('presTipoSel').value = trab ? 'trabajo' : 'persona';
+    if ($('presAviso')) $('presAviso').innerHTML = svg('check', 16) + '<span>' + (trab ? 'Queda en <b>Le deben · Trabajo</b> hasta que se lo repongan.' : 'Queda en <b>Le deben</b> hasta que le paguen.') + '</span>';
     actualizarCostoPres();
     var personas = {}; S.prestamos.forEach(function (x) { if (x.persona) personas[x.persona.toLowerCase()] = x.persona; });
     $('personasList').innerHTML = Object.keys(personas).map(function (k) { return '<option value="' + esc(personas[k]) + '">'; }).join('');
@@ -5859,7 +5902,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if (t.closest('[data-qa-abrir]')) { abrirQA({}); return; }
     if ((b = t.closest('[data-baldosa]'))) { abrirQA({ cat: b.getAttribute('data-baldosa') }); return; }
     if (t.closest('[data-ir-plata]')) { irA('plata'); return; }
-    if (t.closest('[data-ir-ingreso]')) { S.plataForm = 'ing'; S.plataVista = 'ing'; irA('plata'); setTimeout(function () { $('formIngreso').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return; }
+    if (t.closest('[data-ir-ingreso]')) { abrirFormHoja('ing'); return; }
     if (t.closest('[data-ir-movs]')) { S.movVer = true; S.movDia = 'quincena'; renderMovs(S.per); var mv = $('movSec'); if (mv) mv.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (t.closest('[data-ver-graficos]')) { S.mesVista = 'graficos'; S.mes = mesDe(hoy()); irA('mes'); return; }
     if ((b = t.closest('[data-ir]'))) {
@@ -6044,11 +6087,11 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if ((b = t.closest('[data-pres-ver]'))) { var pv = b.getAttribute('data-pres-ver'); S.presAbierto = S.presAbierto === pv ? null : pv; S.confirmPres = null; render(); return; }
     if ((b = t.closest('[data-pres-cobrar]'))) {
       /* 18.0.1 · En el cielo el formulario se muestra con S.plataForm: sin esto, "Me pagó" no abría nada. */
-      S.plataVista = 'ing'; S.plataForm = 'ing'; S.ingTipo = 'prestamo'; S.ingPrestamo = b.getAttribute('data-pres-cobrar');
+      S.ingTipo = 'prestamo'; S.ingPrestamo = b.getAttribute('data-pres-cobrar');
       var px = prestamoPorId(S.ingPrestamo);
       if (px) { $('ingMonto').value = miles(saldoPrestamo(px)); S.ingDestinoManual = false; }
       $('ingFecha').value = hoy();
-      render(); setTimeout(function () { var f = $('formIngreso'); if (f && !f.hidden) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); else $('plataSeg').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return;
+      abrirFormHoja('ing'); actualizarReparto(); return;
     }
     if ((b = t.closest('[data-pres-borrar]'))) { S.confirmPres = b.getAttribute('data-pres-borrar'); render(); return; }
     if (t.closest('[data-pres-no]')) { S.confirmPres = null; render(); return; }
@@ -6128,13 +6171,14 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     msg = rep0 && !aDest ? 'Repuso ' + fmt(rep0) + ' a la caja menor' : (rep0 ? 'Repuso ' + fmt(rep0) + ' a la caja menor y ' + fmt(aDest) + ': ' + hacia : 'Registrado: ' + fmt(aDest) + ', ' + hacia);
     marcados.forEach(function (g) { guardar('gastos', g.id, Object.assign({}, g, { cobrado: true })); });
     if (x && saldoPrestamo(x) === 0) msg = x.persona + ' quedó a paz y salvo';
-    S.ingCubre = {}; S.ingPrestamo = null; S.ingDestino = null; S.ingDestinoManual = false;
+    S.ingCubre = {}; S.ingPrestamo = null; S.ingDestino = null; S.ingDestinoManual = false; S.ingTipo = 'negocio';
     $('ingMonto').value = ''; $('ingConcepto').value = ''; $('ingFecha').value = hoy();
-    renderFormIngreso();
+    renderFormIngreso(); actualizarReparto();
+    if (S.hoja === 'f:ing') cerrarHoja();
     toast(msg);
   });
   $('formPrestamo').addEventListener('click', function (e) { var b = e.target.closest('[data-prestipo]'); if (!b) return; S.presTipo = b.getAttribute('data-prestipo'); render(); });
-  $('formPrestamo').addEventListener('input', function () { actualizarCostoPres(); });
+  $('formPrestamo').addEventListener('input', function () { actualizarCostoPres(); var v = num($('presMonto').value); $('presGuardar').textContent = v ? 'Registrar ' + fmt(v) : 'Registrar'; });
   /* 17.2 · Escucha en toda la página: Le deben ahora también vive en una fila de Plata. */
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-debenvista]'); if (!b) return; S.debenVista = b.getAttribute('data-debenvista'); render(); });
   $('formPrestamo').addEventListener('submit', function (e) {
@@ -6150,6 +6194,8 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     guardar('prestamos', nuevoId(), docP);
     $('presPersona').value = ''; $('presMonto').value = ''; $('presNota').value = ''; $('presFecha').value = hoy(); S.presOrigen = null;
     render();
+    $('presGuardar').textContent = 'Registrar';
+    if (S.hoja === 'f:pres') cerrarHoja();
     toast('Guardado: ' + persona + ' le debe ' + fmt(monto));
     actualizarCostoPres();
   });
@@ -6802,8 +6848,13 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   ['ingMonto', 'presMonto'].forEach(function (id) {
     var inp = $(id); if (!inp) return;
     inp.classList.add('tec-campo'); inp.readOnly = true; inp.setAttribute('inputmode', 'none');
-    var fila = inp.closest('.row2') || inp.parentNode; fila.insertAdjacentHTML('afterend', tecladoPara(id, 'tec-flota'));
+    /* 18.1 · En la hoja el teclado va siempre a la vista, como en Mover plata. */
+    var caja = $(id === 'ingMonto' ? 'ingTec' : 'presTec');
+    if (caja) caja.innerHTML = tecladoPara(id, 'tec-hoja'); else (inp.closest('.row2') || inp.parentNode).insertAdjacentHTML('afterend', tecladoPara(id, 'tec-flota'));
   });
+  /* 18.1 · Marcas para devolver los formularios a su sitio cuando se cierra la hoja. */
+  ['formIngreso', 'formPrestamo'].forEach(function (id) { var f = $(id); if (!f || $('ph-' + id)) return; var ph = document.createElement('span'); ph.id = 'ph-' + id; ph.hidden = true; f.parentNode.insertBefore(ph, f); });
+  $('presTipoSel').addEventListener('change', function () { S.presTipo = $('presTipoSel').value; $('presTipoSel').blur(); render(); });
 
   /* ===================== 18 · Sin zoom =====================
      La app se ve como una app: no se agranda al pellizcar ni al tocar un campo (el viewport lo pide y Safari lo respeta
@@ -8505,8 +8556,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if (t.closest('[data-cc-plata-accion]')) {
       var ac = t.closest('[data-cc-plata-accion]').getAttribute('data-cc-plata-accion');
       if (ac === 'mover') { abrirMover(null); return; }
-      S.plataForm = S.plataForm === ac ? null : ac; if (ac === 'pres') S.plataVista = 'pres'; else S.plataVista = 'ing';
-      render(); setTimeout(function () { var f = $(ac === 'pres' ? 'formPrestamo' : 'formIngreso'); if (f && !f.hidden) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); return;
+      abrirFormHoja(ac === 'pres' ? 'pres' : 'ing'); return;
     }
     if (t.closest('[data-ir-hoy]') && S.tab !== 'hoy') { irA('hoy'); if (t.closest('[data-dd-donde]')) { S.abiertos.dd = true; S.ddVista = 'donde'; renderHoy(); } return; }
     if (t.closest('[data-mv-swap]')) { var m = S.mov || {}; leerMover(); var x = m.de; m.de = m.a; m.a = x; S.mov = m; renderHoja(); return; }
