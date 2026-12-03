@@ -2,7 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-abEFRN3hQwCTomC7Gt995oEiGMV+lDohZSMjEKkAKro='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-/HMDocrcDhP6KP6TYBxlOq4nLojLaR/6GRJOdf11NXc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Serena</title>
 <meta name="description" content="Sus finanzas al día: gastos por quincena, ingresos, lo que le deben, el ritual de pago, el colchón y las deudas.">
@@ -509,6 +509,11 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 .hero-bar { height: 6px; border-radius: 9px; background: var(--hero-line); overflow: hidden; margin: 4px 0 2px; }
 .hero-bar i { display: block; height: 100%; background: var(--hero-accent); border-radius: 9px; }
 .hero-bar.neg i { background: var(--hero-neg); }
+.hero-bar.mes-bar { position: relative; overflow: visible; }
+.hero-bar.mes-bar i { overflow: hidden; }
+.mes-hoy { position: absolute; top: -4px; bottom: -4px; width: 2.5px; margin-left: -1.25px; border-radius: 2px; background: var(--ink); opacity: .75; }
+.mes-ritmo { margin: 8px 0 0; font-size: .86rem; color: var(--muted); }
+.mes-ritmo b { color: var(--ink); }
 .ver-graf { border: 0; background: none; color: var(--hero-accent); font: inherit; font-weight: 700; font-size: 0.9rem; padding: 8px 0 0; cursor: pointer; justify-self: start; }
 .prox { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 0; border: 0; border-top: 1px solid var(--line); font: inherit; font-size: 0.93rem; width: 100%; background: none; color: inherit; text-align: left; cursor: pointer; }
 .prox .d { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
@@ -2444,7 +2449,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function tarjetas() { return MEDIOS.filter(function (m) { return m.tarjeta; }); }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  var VERSION_APP = '18.1';
+  var VERSION_APP = '18.2.1';
   var TABS = ['hoy', 'plata', 'pago', 'metas', 'mes', 'ajustes'];
   var COLECCIONES = ['gastos', 'ingresos', 'dias', 'deudas', 'pagos', 'config', 'prestamos', 'abonos', 'cuadres', 'retiros'];
   var LS = { conn: 'bolsillos.conexion', datos: 'bolsillos.datos', cola: 'bolsillos.cola', sync: 'bolsillos.sync', navegador: 'bolsillos.navegador', puente: 'bolsillos.puente', discreto: 'bolsillos.discreto', bloqueo: 'bolsillos.bloqueo', cubrir: 'bolsillos.cubrir' };
@@ -3450,54 +3455,116 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     return s + (n ? ', ' + n : '');
   }
   function icoC(ico, color, s) { return '<span class="cc-ic" style="--c:' + esc(vivo(color)) + '">' + svg(ico, s || 19) + '</span>'; }
+  /* 18.1.1 · La plata del día llega por tramos: el presupuesto de la quincena desde el primer día, y cada refuerzo
+     (Moví plata) desde el día en que entró. Así la gráfica sube ese día y no reescribe los días anteriores. */
+  function tramosDia(p) {
+    var mem = (S.cats || []).filter(enBolsa), tr = [{ i: 0, v: sum(mem, function (c) { return presPer(c, p); }) }];
+    for (var d = p.desde, i = 0; d <= p.fin && i < 40; d = addDias(d, 1), i++) {
+      var dd = d, net = sum(mem, function (c) { return extraEntre(c.id, dd, dd) - salidaEntre(c.id, dd, dd); });
+      if (net) { if (i === 0) tr[0].v += net; else tr.push({ i: i, v: net }); }
+    }
+    return tr;
+  }
+  /* Lo que debería quedar al final del día x (x = días cumplidos) si cada tramo se gasta parejo hasta el fin. */
+  function idealEn(tr, x, N, incluirX) {
+    return sum(tr, function (t) { return (t.i < x || (incluirX && t.i === x)) && N > t.i ? t.v * (N - x) / (N - t.i) : 0; });
+  }
+  /* Cuánto se esperaba que llevara usado al terminar el día k, según los tramos que ya llegaron. */
+  function usoEsperado(p, k, N) { var tr = tramosDia(p); return sum(tr, function (x) { return x.i < k ? x.v : 0; }) - idealEn(tr, k, N, false); }
+  /* 18.2 · Gasto de la plata del día entre dos fechas (incluye lo anotado sin categoría). */
+  function gastoDiaEntre(a, b, sinAjustes) {
+    var u = usoEntre(a, b), mem = (S.cats || []).filter(enBolsa), h = 0;
+    Object.keys(u.caja).forEach(function (k) { if (!catPorId(k)) h += u.caja[k]; });
+    /* Para medir el ritmo no cuenta la "diferencia del cuadre" (Sin anotar): es plata de fechas desconocidas, no un día de gasto. */
+    return sum(mem, function (c) { return sinAjustes && c.id === 'sin-anotar' ? 0 : (u.caja[c.id] || 0); }) + h;
+  }
+  /* 18.2 · Su ritmo real: promedio y variación del gasto diario de los últimos 28 días cumplidos (sin hoy).
+     Con menos de 7 días de historia no hay ritmo propio y se usa el del plan. */
+  var _ritmoH = { k: '', v: null };
+  function ritmoHist() {
+    var t = hoy(), clave = t + '|' + S.gastos.length; if (_ritmoH.k === clave) return _ritmoH.v;
+    var ini = inicioApp(), xs = [];
+    for (var d = addDias(t, -28); d < t; d = addDias(d, 1)) if (d >= ini) xs.push(gastoDiaEntre(d, d, true));
+    var v = null;
+    if (xs.length >= 7) { var mu = sum(xs, function (x) { return x; }) / xs.length; v = { mu: mu, sd: Math.sqrt(sum(xs, function (x) { return (x - mu) * (x - mu); }) / xs.length), n: xs.length }; }
+    _ritmoH = { k: clave, v: v }; return v;
+  }
+  /* 18.2 · Hacia dónde va la quincena si sigue su ritmo real. El rango (lo–hi) es el 80% probable. */
+  function proyeccion(p, b) {
+    var t = hoy(), N = diasEntre(p.desde, p.fin) + 1, k = Math.max(1, Math.min(N, diasEntre(p.desde, t) + 1)), rest = N - k;
+    var rh = ritmoHist(), mu = rh ? rh.mu : b.pres / Math.max(1, N), sd = rh ? rh.sd : 0, cola = 1.28 * sd * Math.sqrt(Math.max(0, rest));
+    var g = b.usado + mu * rest;
+    return { N: N, k: k, rest: rest, mu: mu, gasto: g, lo: b.usado + Math.max(0, mu * rest - cola), hi: g + cola, sobra: b.pres - g, propio: !!rh };
+  }
   function estadoRitmo(b, p) {
-    var t = hoy(), N = diasEntre(p.desde, p.fin) + 1, k = Math.min(N, diasEntre(p.desde, t) + 1);
-    var dl = 'hasta el ' + parseF(p.fin).getDate(), rest = Math.max(1, diasEntre(t, p.fin));
     if (b.queda < 0) return { cls: 'warn', txt: 'Usó ' + fmt(-b.queda) + ' de más · se cubre con ' + nombrePR() };
     if (b.pres <= 0) return null;
-    var r = b.usado / Math.max(1, b.pres * k / N);
-    return r <= 0.85 ? { cls: '', txt: 'Va bien' } : (r <= 1.1 ? { cls: '', txt: 'Va al ritmo' } : { cls: 'warn', txt: 'Va rápido · ' + fmt(Math.floor(b.queda / rest)) + ' por día ' + dl });
+    var pr = proyeccion(p, b);
+    if (pr.sobra < 0) return { cls: 'warn', txt: 'Va rápido · faltarían ' + fmt(Math.round(-pr.sobra / 1000) * 1000) };
+    return pr.sobra >= b.pres * 0.1 ? { cls: '', txt: 'Va bien' } : { cls: '', txt: 'Va al ritmo' };
   }
   /* Lo que quedaba de la plata del día al final de cada día de la quincena (para la marea). */
   function quedaPorDia(p, b) {
-    var t = hoy(), out = [], mem = (S.cats || []).filter(enBolsa);
+    var t = hoy(), out = [], mem = (S.cats || []).filter(enBolsa), tr = tramosDia(p);
     for (var d = p.desde, i = 0; d <= p.fin && d <= t && i < 40; d = addDias(d, 1), i++) {
-      var u = usoEntre(p.desde, d), h = 0;
+      var u = usoEntre(p.desde, d), h = 0, ii = i;
       Object.keys(u.caja).forEach(function (k) { if (!catPorId(k)) h += u.caja[k]; });
-      out.push(b.pres - sum(mem, function (c) { return u.caja[c.id] || 0; }) - h);
+      out.push(sum(tr, function (x) { return x.i <= ii ? x.v : 0; }) - sum(mem, function (c) { return u.caja[c.id] || 0; }) - h);
     }
     return out;
   }
   /* La marea: la línea punteada es cómo debería bajar la plata del día; la sólida, cómo ha bajado; el sol, hoy. */
+  /* 18.2 · La gráfica de lo gastado (burn-up): el tope sube en escalón con cada refuerzo; lo gastado sube en escalones
+     (cada gasto es un salto, no una rampa); la franja es el ritmo para que le alcance (85%–110% de lo parejo por tramos);
+     la punteada es hacia dónde va si sigue su ritmo real de los últimos 28 días, con su rango probable. */
+  function gastadoPorDia(p) {
+    var t = hoy(), out = [], acc = 0;
+    for (var d = p.desde, i = 0; d <= p.fin && d <= t && i < 40; d = addDias(d, 1), i++) { acc += gastoDiaEntre(d, d); out.push(acc); }
+    return out;
+  }
+  function esperadoEn(tr, x, N) { return sum(tr, function (t) { return x > t.i && N > t.i ? t.v * Math.min(1, (x - t.i) / (N - t.i)) : 0; }); }
   function mareaSVG(p, b) {
-    var N = diasEntre(p.desde, p.fin) + 1, W = 360, H = 150, x0 = 10, x1 = W - 10, yt = 14, yb = 112, t = hoy();
-    var real = quedaPorDia(p, b), k = real.length, pres = Math.max(1, b.pres);
-    var max = Math.max(pres, Math.max.apply(null, real.concat([0]))), min = Math.min(0, Math.min.apply(null, real.concat([0])));
-    var X = function (i) { return x0 + i / N * (x1 - x0); }, Y = function (v) { return yt + (max - v) / ((max - min) || 1) * (yb - yt); };
-    var ideal = 'M' + X(0) + ' ' + Y(pres) + ' L' + X(N) + ' ' + Y(0);
-    var pts = [[X(0), Y(b.pres)]].concat(real.map(function (v, i) { return [X(i + 1), Y(v)]; }));
-    var linea = pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
-    var hx = pts[pts.length - 1][0], hy = pts[pts.length - 1][1];
+    var N = diasEntre(p.desde, p.fin) + 1, W = 360, H = 150, x0 = 10, x1 = W - 10, yt = 16, yb = 112;
+    var g = gastadoPorDia(p), k = g.length, tr = tramosDia(p).sort(function (a, c) { return a.i - c.i; }), pr = proyeccion(p, b), hoyX = Math.min(N, k);
+    var techo = function (x) { return sum(tr, function (t) { return t.i <= x ? t.v : 0; }); };
+    var tope = techo(N), max = Math.max(1, tope, pr.hi, g.length ? g[g.length - 1] : 0) * 1.06;
+    var X = function (i) { return x0 + i / N * (x1 - x0); }, Y = function (v) { return yt + (max - v) / max * (yb - yt); }, f1 = function (v) { return v.toFixed(1); };
+    var tp = 'M' + f1(X(0)) + ' ' + f1(Y(techo(0)));
+    tr.forEach(function (t) { if (t.i > 0 && t.i < N) tp += ' H' + f1(X(t.i)) + ' V' + f1(Y(techo(t.i))); });
+    tp += ' H' + f1(X(N));
+    var xs = [0]; tr.forEach(function (t) { if (t.i > 0) xs.push(t.i); }); xs.push(N);
+    var fr = [], cen = [];
+    xs.forEach(function (x, n) { if (n && x === xs[n - 1]) return; for (var s2 = 0; s2 <= 4; s2++) { var xx = n ? xs[n - 1] + (x - xs[n - 1]) * s2 / 4 : 0; if (n || s2 === 0) cen.push([xx, esperadoEn(tr, xx, N)]); } });
+    cen.sort(function (a, c) { return a[0] - c[0]; });
+    var arriba = cen.map(function (q) { return f1(X(q[0])) + ' ' + f1(Y(q[1] * 1.1)); }), abajo = cen.slice().reverse().map(function (q) { return f1(X(q[0])) + ' ' + f1(Y(q[1] * 0.85)); });
+    var franja = 'M' + arriba.join(' L') + ' L' + abajo.join(' L') + ' Z';
+    var linCen = cen.map(function (q, n) { return (n ? 'L' : 'M') + f1(X(q[0])) + ' ' + f1(Y(q[1])); }).join(' ');
+    var gp = 'M' + f1(X(0)) + ' ' + f1(Y(0));
+    g.forEach(function (v, i) { gp += ' H' + f1(X(i + 1)) + ' V' + f1(Y(v)); });
+    var hx = X(hoyX), hy = Y(k ? g[k - 1] : 0);
+    var proy = '', etq = '';
+    if (pr.rest > 0 && k) {
+      proy = '<path d="M' + f1(hx) + ' ' + f1(hy) + ' L' + f1(X(N)) + ' ' + f1(Y(pr.hi)) + ' L' + f1(X(N)) + ' ' + f1(Y(pr.lo)) + ' Z" style="fill:var(--ink);opacity:.07"/>' +
+        '<path d="M' + f1(hx) + ' ' + f1(hy) + ' L' + f1(X(N)) + ' ' + f1(Y(pr.gasto)) + '" fill="none" style="stroke:var(--ink)" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round" opacity=".75"/>';
+      etq = '<text x="' + f1(X(N)) + '" y="' + f1(Math.min(yb - 4, Y(pr.lo) + 13)) + '" text-anchor="end" style="font:700 10px var(--font-body);fill:var(--muted)">si sigue así ~' + esc(fmt(Math.round(pr.gasto / 1000) * 1000)) + '</text>';
+    }
     var ev = '';
-    proximos().filter(function (x) { return x.ir === 'deudas' && /^Vence /.test(x.txt || '') && !x.ok; }).concat(eventosQuincena(p)).filter(function (x, i, a) { return x.monto && x.f >= p.desde && x.f <= p.fin && a.findIndex(function (y) { return y.f === x.f; }) === i; }).slice(0, 3).forEach(function (x, i) {
-      var ix = X(diasEntre(p.desde, x.f) + 0.5), nm = String(x.txt || '').replace(/^Vence /, '');
-      nm = nm.replace(/^(la|el) /, ''); nm = nm.charAt(0).toUpperCase() + nm.slice(1); if (nm.length > 14) nm = nm.slice(0, 13) + '…';
-      ev += '<circle cx="' + ix.toFixed(1) + '" cy="' + yb + '" r="4.5" style="fill:' + (x.ok ? 'var(--ok)' : 'var(--coral)') + '"/>' +
-        '<text x="' + ix.toFixed(1) + '" y="' + (yb - 9 - (i % 2) * 12) + '" text-anchor="middle" style="font:800 10.5px var(--font-body);fill:' + (x.ok ? 'var(--ok)' : 'var(--coral)') + '">' + esc(nm) + '</text>';
+    proximos().filter(function (x) { return x.ir === 'deudas' && /^Vence /.test(x.txt || '') && !x.ok; }).concat(eventosQuincena(p)).filter(function (x, i, a) { return x.monto && x.f >= p.desde && x.f <= p.fin && a.findIndex(function (y) { return y.f === x.f; }) === i; }).slice(0, 3).forEach(function (x) {
+      ev += '<circle cx="' + f1(X(diasEntre(p.desde, x.f) + 0.5)) + '" cy="' + yb + '" r="3.5" style="fill:var(--coral);opacity:.85"/>';
     });
-    var ax = function (i, txt, a) { return '<text x="' + X(i).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="' + a + '" style="font:700 11px var(--font-body);fill:var(--muted)">' + esc(txt) + '</text>'; };
-    var hoyI = Math.min(N, diasEntre(p.desde, t) + 1);
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cómo va bajando su plata del día en la quincena">' +
-      '<defs><linearGradient id="ccMa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="e-stop-color-var-graf-var-sol-stop-opacity-p3"/><stop offset="1" class="e-stop-color-var-graf-var-sol-stop-opacity-0"/></linearGradient></defs>' +
-      '<path d="' + ideal + ' L' + X(N) + ' ' + (yb + 4) + ' L' + X(0) + ' ' + (yb + 4) + ' Z" fill="url(#ccMa)"/>' +
-      '<path d="' + ideal + '" fill="none" style="stroke:var(--graf, var(--sol))" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round" opacity=".85"/>' +
+    var ax = function (i, txt, a) { return '<text x="' + f1(X(i)) + '" y="' + (H - 12) + '" text-anchor="' + a + '" style="font:700 11px var(--font-body);fill:var(--muted)">' + esc(txt) + '</text>'; };
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Cuánto lleva gastado de su plata del día en la quincena">' +
+      '<path d="' + franja + '" style="fill:var(--graf, var(--sol));opacity:.17"/>' +
+      '<path d="' + linCen + '" fill="none" style="stroke:var(--graf, var(--sol))" stroke-width="1.6" stroke-dasharray="5 6" stroke-linecap="round" opacity=".85"/>' +
+      '<path d="' + tp + '" fill="none" style="stroke:var(--ink)" stroke-width="1.5" opacity=".35"/>' +
+      '<text x="' + f1(X(N)) + '" y="' + f1(Y(tope) - 6) + '" text-anchor="end" style="font:700 10px var(--font-body);fill:var(--muted)">Tope ' + esc(fmt(tope)) + '</text>' +
       '<line x1="' + X(0) + '" y1="' + (yb + 4) + '" x2="' + X(N) + '" y2="' + (yb + 4) + '" style="stroke:var(--line)" stroke-width="1.5"/>' +
-      (k ? '<path d="' + linea + '" fill="none" style="stroke:var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>' : '') +
-      ev +
+      proy + etq + ev +
+      (k ? '<path d="' + gp + '" fill="none" style="stroke:var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" opacity=".92"/>' : '') +
       '<line class="cc-guia" x1="0" y1="' + yt + '" x2="0" y2="' + (yb + 4) + '" style="stroke:var(--ink);opacity:0" stroke-width="1"/>' +
       '<circle class="cc-guia-p e-fill-var-ink-opacity-0" cx="0" cy="0" r="5" />' +
-      (k ? '<circle cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="11" style="fill:var(--graf, var(--sol));opacity:.25"/><circle cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="6" style="fill:var(--graf, var(--sol))"/>' : '') +
-      ax(0, fCorta(p.desde), 'start') + (hoyI > 2 && hoyI < N - 2 ? ax(hoyI, 'Hoy', 'middle') : '') + ax(N, fCorta(p.fin), 'end') + '</svg>';
+      (k ? '<circle cx="' + f1(hx) + '" cy="' + f1(hy) + '" r="11" style="fill:var(--graf, var(--sol));opacity:.25"/><circle cx="' + f1(hx) + '" cy="' + f1(hy) + '" r="6" style="fill:var(--graf, var(--sol))"/>' : '') +
+      ax(0, fCorta(p.desde), 'start') + (hoyX > 2 && hoyX < N - 2 ? ax(hoyX, 'Hoy', 'middle') : '') + ax(N, fCorta(p.fin), 'end') + '</svg>';
   }
   /* Pagos de la quincena con fecha (fijos de deudas): se marcan en la marea. */
   function eventosQuincena(p) {
@@ -3506,10 +3573,16 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     return out;
   }
   function mareaTexto(p, b, i) {
-    var N = diasEntre(p.desde, p.fin) + 1, real = quedaPorDia(p, b), f = addDias(p.desde, i), ideal = b.pres * (N - i - 1) / N;
+    var N = diasEntre(p.desde, p.fin) + 1, g = gastadoPorDia(p), f = addDias(p.desde, i), tr = tramosDia(p), ritmo = esperadoEn(tr, i + 1, N);
     var dia = DIAS[parseF(f).getDay()].slice(0, 3) + ' ' + fCorta(f);
-    if (i < real.length) return dia + ' · le quedaban <b>' + fmt(real[i]) + '</b> · lo parejo era ' + fmt(ideal);
-    return dia + ' · si va parejo le quedan <b>' + fmt(ideal) + '</b>';
+    if (i < g.length) return dia + ' · llevaba gastado <b>' + fmt(g[i]) + '</b> · el ritmo era ' + fmt(Math.round(ritmo / 100) * 100);
+    var pr = proyeccion(p, b), ult = g.length ? g[g.length - 1] : 0, x = ult + pr.mu * (i + 1 - g.length);
+    return dia + ' · si sigue así llevaría ~<b>' + fmt(Math.round(x / 1000) * 1000) + '</b>';
+  }
+  function ayudaMarea(p, b) {
+    var pr = proyeccion(p, b), s1 = 'Franja: el ritmo para que le alcance';
+    if (pr.rest > 0) s1 += ' · Punteada: si sigue así ' + (pr.sobra >= 0 ? 'le sobrarían ~' + fmt(Math.round(pr.sobra / 1000) * 1000) : 'le faltarían ~' + fmt(Math.round(-pr.sobra / 1000) * 1000));
+    return s1 + '.';
   }
   function heroHoy(b, p, actual, futuro) {
     var t = hoy(), N = diasEntre(p.desde, p.fin) + 1, rest = Math.max(1, diasEntre(t, p.fin) + 1), sig = perSig(p).inicio;
@@ -3526,7 +3599,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       var cel = [['banco', nb, sh.disponible, '#FDDA24', 'data-dd-donde="1"'], sh.aps.length ? ['plata', 'Bolsillos', sh.bolsillos, '#45D6E8', 'data-dd-donde="1"'] : null,
         ['billete', 'Efectivo', sh.efectivo, '#A6E36B', 'data-dd-donde="1"'], ['cajita', nombreAhorro(), sc + saldoNuExtra(), MORADO, 'data-ir="metas"']].filter(Boolean);
       if (false) h += '<div class="cc-saldos">' + cel.map(function (c) { return '<button type="button" class="cc-sd" ' + c[4] + '>' + icoC(c[0], c[3], 16) + '<span class="t"><small>' + esc(c[1]) + '</small><b>' + fmt(c[2]) + '</b></span></button>'; }).join('') + '</div>';
-      if (b.pres > 0) h += '<div class="cc-marea" data-marea="' + esc(p.inicio) + '">' + mareaSVG(p, b) + '<p class="ayuda">La línea es cómo debería bajar su plata del día. Deslice el dedo para ver cada día.</p></div>';
+      if (b.pres > 0) h += '<div class="cc-marea" data-marea="' + esc(p.inicio) + '">' + mareaSVG(p, b) + '<p class="ayuda">' + ayudaMarea(p, b) + '</p></div>';
       return h;
     }
     if (futuro) return '<p class="cc-k">' + esc(nombreBolsa()) + ' de la quincena</p><p class="cc-big num"><small>$</small>' + cifra(b.pres) + '</p><div class="cc-pie"><span>Empieza el ' + fCorta(p.inicio) + '</span></div>';
@@ -3967,11 +4040,8 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     return h + '</div>';
   }
   function ritmoDia(b, p) {
-    var t = hoy(), N = diasEntre(p.desde, p.fin) + 1, k = Math.min(N, diasEntre(p.desde, t) + 1);
-    if (b.queda < 0) return '<b class="rapido">Usó ' + fmt(-b.queda) + ' de más</b>';
-    if (b.pres <= 0) return '';
-    var r = b.usado / Math.max(1, b.pres * k / N);
-    return r <= 0.85 ? '<b>Va bien</b>' : (r <= 1.1 ? '<b>Va al ritmo</b>' : '<b class="rapido">Va rápido</b>');
+    var er = estadoRitmo(b, p); if (!er) return '';
+    return '<b' + (er.cls ? ' class="rapido"' : '') + '>' + esc(er.txt.split(' · ')[0]) + '</b>';
   }
   function renderHoy() {
     var esc0 = htmlEscudo(); setHTML($('escudo'), !esc0 || esc0.indexOf('cc-escudo-mini') >= 0 ? esc0 + tarjetaCierre() : esc0);
@@ -5245,9 +5315,16 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var retMes = S.retiros.filter(function (r) { return mesDe(r.fecha) === m; }), sacado = sum(retMes, function (r) { return r.monto; });
     var sinEmerg = sum(retMes.filter(function (r) { return r.valido !== 'si'; }), function (r) { return r.monto; });
     var actualM = m === mesDe(hoy()), pctM = pres > 0 ? Math.max(0, Math.min(100, Math.round(u.gastado / pres * 100))) : 0;
+    /* 18.2 · Dónde va el mes: sin esta marca, 60% gastado se ve igual el día 10 que el día 25. */
+    var pctT = Math.round((diasEntre(a, hoy()) + 1) / (diasEntre(a, b) + 1) * 100);
+    /* El ritmo del mes se mide solo en el día a día: las bolsas (gustos, aportes, moto…) se gastan cuando toca, no parejo,
+       y los pagos fijos caen en su fecha. Compararlos con el avance del mes daría falsas alarmas. */
+    var presDD = sum(cats.filter(enBolsa), function (c) { return presMes(c, m) + extraEntre(c.id, a, b) - salidaEntre(c.id, a, b); });
+    var pctDD = presDD > 0 ? Math.round(gastoDiaEntre(a, hoy() < b ? hoy() : b) / presDD * 100) : null;
     var html = '<section class="resumen"><div class="hero-top"><p class="eyebrow">Gastó ' + (actualM ? 'este mes' : 'en ' + esc(mesLabel(m))) + '</p><span class="eyebrow">de ' + fmt(pres) + '</span></div>' +
       '<p class="big num">' + fmt(u.gastado) + '</p>' +
-      (pres > 0 ? '<div class="hero-bar' + (u.gastado > pres ? ' neg' : '') + '" role="img" aria-label="Gastó el ' + pctM + '% del plan"><i style="width:' + pctM + '%"></i></div>' : '') +
+      (pres > 0 ? '<div class="hero-bar mes-bar' + (u.gastado > pres ? ' neg' : '') + '" role="img" aria-label="Gastó el ' + pctM + '% del plan' + (actualM ? ' y va el ' + pctT + '% del mes' : '') + '"><i style="width:' + pctM + '%"></i>' + (actualM ? '<b class="mes-hoy" style="left:' + pctT + '%"></b>' : '') + '</div>' +
+        (actualM && pctDD != null ? '<p class="mes-ritmo">Va el <b>' + pctT + '%</b> del mes · Día a día: gastó el <b>' + pctDD + '%</b>' + (pctDD > pctT + 10 ? ' · va adelantado' : (pctDD <= pctT ? ' · va bien' : ' · va parejo')) + '</p>' : '') : '') +
       '<div class="mini2"><div><span>' + svg('ingreso', 15) + 'Entró</span><b>' + fmt(ingresos) + '</b></div><div><span>' + svg('cajita', 15) + 'A la Cajita</span><b>' + fmt(aCajita) + '</b></div></div>' + marcasMes(m) + '</section>' + conductaMes(m);
     var otros = [];
     if (aDeudas) otros.push(['tarjeta', 'Pagó a deudas', aDeudas]);
@@ -7890,9 +7967,13 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var MK = o.mk != null, W = 340, H = MK ? 214 : 190, x0 = 8, x1 = W - 8, top = MK ? 42 : 18, bot = H - 28, vals = P.map(function (p) { return p.v; }), todos = vals.concat(E || [], PR || []);
     var max = Math.max.apply(null, todos.concat([meta || 0])) * 1.06, min = Math.min(0, Math.min.apply(null, todos)) * 1.08;
     if (max <= min) max = min + 1;
-    var X = function (i) { return x0 + i * (x1 - x0) / (P.length - 1); }, Y = function (v) { return top + (max - v) / (max - min) * (bot - top); };
+    /* 18.2 · El eje va por fechas reales (no un punto cada tanto igual), y la plata sube o baja en escalón el día de cada pago:
+       entre un pago y otro la Cajita queda quieta. */
+    var spanD = Math.max(1, diasEntre(P[0].f, P[P.length - 1].f));
+    var X = function (i) { return x0 + Math.max(0, diasEntre(P[0].f, P[i].f)) / spanD * (x1 - x0); }, Y = function (v) { return top + (max - v) / (max - min) * (bot - top); };
     var pts = P.map(function (p, i) { return [X(i), Y(p.v)]; });
-    var linea = pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+    var escalon = function (ys) { return ys.map(function (y, i) { return i ? 'H' + X(i).toFixed(1) + ' V' + y.toFixed(1) : 'M' + X(0).toFixed(1) + ' ' + y.toFixed(1); }).join(' '); };
+    var linea = escalon(pts.map(function (q) { return q[1]; }));
     var y0 = Y(0), area = linea + ' L' + x1 + ' ' + y0.toFixed(1) + ' L' + x0 + ' ' + y0.toFixed(1) + ' Z';
     var xFecha = function (f) { for (var i = 1; i < P.length; i++) if (P[i].f >= f) { var a = P[i - 1].f, b = P[i].f, k = diasEntre(a, b) ? diasEntre(a, f) / diasEntre(a, b) : 1; return X(i - 1) + k * (X(i) - X(i - 1)); } return X(P.length - 1); };
     var dias = []; if (MK) for (var df = o.mkDesde; df <= o.mkHasta && df <= P[P.length - 1].f; df = addDias(df, 1)) dias.push([Math.round(xFecha(df) * 10) / 10, df, fMes(df)]);
@@ -7903,9 +7984,9 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     h += '<line x1="' + x0 + '" y1="' + y0.toFixed(1) + '" x2="' + x1 + '" y2="' + y0.toFixed(1) + '" class="cero"/>' +
       '<path d="' + area + '" fill="url(#gCaj)"/><path d="' + linea + '" class="ln"/>'
     // El escenario (16.3): la misma escala, punteado y sin área; termina con su cifra.
-    if (E) { var pe = E.map(function (v, i) { return [X(i), Y(v)]; }); h += '<path d="' + pe.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ') + '" class="esc"/>'; var qe = pe[pe.length - 1]; h += '<circle cx="' + qe[0].toFixed(1) + '" cy="' + qe[1].toFixed(1) + '" r="4" class="pesc"/>'; }
+    if (E) { var pe = E.map(function (v, i) { return [X(i), Y(v)]; }); h += '<path d="' + escalon(pe.map(function (q) { return q[1]; })) + '" class="esc"/>'; var qe = pe[pe.length - 1]; h += '<circle cx="' + qe[0].toFixed(1) + '" cy="' + qe[1].toFixed(1) + '" r="4" class="pesc"/>'; }
     // 18 · Si llega lo probable: misma escala, línea fina dorada de puntos, sin área.
-    if (PR) h += '<path d="' + PR.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ') + '" class="prob"/>';
+    if (PR) h += '<path d="' + escalon(PR.map(function (v) { return Y(v); })) + '" class="prob"/>';
     if (MK) { var mx = xFecha(o.mk);
       h += '<g class="mk" transform="translate(' + mx.toFixed(1) + ' 0)"><line x1="0" y1="26" x2="0" y2="' + y0.toFixed(1) + '"/><rect x="-36" y="4" width="72" height="22" rx="11"/><text x="0" y="19" text-anchor="middle">‹ ' + esc(fMes(o.mk)) + ' ›</text></g>'; }
     // Puntos: hoy, el más alto y el último (en coral si queda en rojo).
