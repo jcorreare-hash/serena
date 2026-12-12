@@ -2,7 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-9qcq2Wue1mkTebdXStIaWeFeXaXJRKw2N0V2qpuqh40='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-iOY9zW9A1MawE+8NTkNsro1JxsV2WPs73Zw2oUjQg7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Serena</title>
 <meta name="description" content="Sus finanzas al día: gastos por quincena, ingresos, lo que le deben, el ritual de pago, el colchón y las deudas.">
@@ -2490,7 +2490,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function tarjetas() { return MEDIOS.filter(function (m) { return m.tarjeta; }); }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  var VERSION_APP = '19.0';
+  var VERSION_APP = '19.1';
   var TABS = ['hoy', 'plata', 'pago', 'metas', 'mes', 'ajustes'];
   var COLECCIONES = ['gastos', 'ingresos', 'dias', 'deudas', 'pagos', 'config', 'prestamos', 'abonos', 'cuadres', 'retiros'];
   var LS = { conn: 'bolsillos.conexion', datos: 'bolsillos.datos', cola: 'bolsillos.cola', sync: 'bolsillos.sync', navegador: 'bolsillos.navegador', puente: 'bolsillos.puente', discreto: 'bolsillos.discreto', bloqueo: 'bolsillos.bloqueo', cubrir: 'bolsillos.cubrir' };
@@ -3166,12 +3166,12 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
      banco; la app lleva cuánto del disponible es de cada bolsa. Las demás que acumulan son bolsillos reales del banco. */
   function sobreDisp(c) { return !!(c && c.enDisponible); }
   /* v17.1 · Los cinco grupos de "para qué es" la plata, en el orden en que se llenan al llegar el pago. */
-  var GRUPOS = [['pagar', 'Para pagar', 'Fijos y tarjetas: ya está apartado'], ['ahorro', 'Ahorro', 'No se toca'], ['necesito', 'Necesito', 'Lo que se gasta o se daña'], ['disfruto', 'Disfruto', 'Salidas, juegos, antojos'], ['doy', 'Doy', 'Familia y aportes'], ['guardado', 'Guardado', 'Para lo que llega cada tanto'],
+  var GRUPOS = [['pagar', 'Para pagar', 'Fijos y tarjetas: ya está apartado'], ['ahorro', 'Ahorro', 'No se toca'], ['necesito', 'Necesidades', 'Lo que tiene que pagar sí o sí'], ['disfruto', 'Deseos', 'Lo que elige disfrutar'], ['guardado', 'Guardado', 'Para lo que llega cada tanto'],
     ['gustos', 'Para mis gustos', 'Sin culpa, hasta el tope'], ['dia', 'Para el día', 'Comida, transporte y casa']];
   function grupoDe(x) {
     if (x.nombre === 'Para pagar') return 'pagar';
     var c = x.c || {}, t = tipoBolsa(c); if (c.grupo) return c.grupo;
-    if (c.grupoPlan && t !== 'repartir' && t !== 'trabajo' && grupo19(c.grupoPlan) && c.grupoPlan !== 'futuro') return c.grupoPlan;
+    if (c.grupoPlan && t !== 'repartir' && t !== 'trabajo' && c.grupoPlan !== 'futuro') return c.grupoPlan === 'doy' ? 'disfruto' : (grupo19(c.grupoPlan) ? c.grupoPlan : 'necesito');
     if (t === 'trabajo') return 'trabajo';
     if (t === 'acumula') return c.pausa ? 'gustos' : 'guardado';
     if (t === 'pagar') return 'pagar';
@@ -3255,6 +3255,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   }
   function estadoTarjetaPP(d) {
     var v = v15(), ev = []; if (!v || !d || !d.tarjeta) return { raw: 0, apartado: 0, falta: 0, compras: 0, pagos: 0 };
+    (S.abonos || []).forEach(function (a) { if (a.deuda === d.id && a.origen === 'tarjeta') ev.push({ t: a.creado || (a.fecha + 'T12:00:00.000Z'), v: -(Number(a.monto) || 0) }); });
     S.gastos.forEach(function (g) { if (g.medio === d.tarjeta && compraYnab(g)) ev.push({ t: g.creado || (g.fecha + 'T12:00:00.000Z'), v: Number(g.monto) || 0 }); });
     var fijos = fijosDeDeuda(d.id);
     Object.keys(S.pagos).forEach(function (k) {
@@ -3442,7 +3443,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     }
     return null;
   }
-  var ORIGEN_ABONO = { cajita: 'desde la Cajita', disponible: 'desde el disponible', otro: 'con otra plata', ritual: 'en el ritual de pago', ingreso: 'con plata extra (80/20)' };
+  var ORIGEN_ABONO = { tarjeta: 'desde lo apartado para la tarjeta', cajita: 'desde la Cajita', disponible: 'desde el disponible', otro: 'con otra plata', ritual: 'en el ritual de pago', ingreso: 'con plata extra (80/20)' };
   function ultimoCorte(dia) {
     var t = hoy(), mes = mesDe(t), c = mes + '-' + pad(Math.min(dia, diasMes(mes)));
     if (t < c) { var pm = addMes(mes, -1); c = pm + '-' + pad(Math.min(dia, diasMes(pm))); }
@@ -4365,17 +4366,11 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if (!Q.desdeBaldosa || Q.editId || Q.bolsa) {
       var vis = Q.bolsa && !Q.editId ? etiquetasBolsa(mes) : catsParaAnotar(mes); if (c && vis.indexOf(c) < 0) vis = vis.concat([c]);
       /* 19 · Primero el grupo (para qué fue) y luego la bolsa de ese grupo. */
-      if (hayGrupos() && !(Q.bolsa && !Q.editId)) {
-        var gq = Q.grupo || grupoPlanDe(c), gl = GRUPOS19.filter(function (g) { return vis.some(function (x) { return grupoPlanDe(x) === g.id; }); });
-        if (!gl.some(function (g) { return g.id === gq; }) && gl.length) gq = gl[0].id;
-        h += '<div class="qa-grupos">' + gl.map(function (g) { return '<button type="button" class="qa-grupo" style="--c:' + g.c + '" data-qa-grupo="' + g.id + '" aria-pressed="' + (g.id === gq) + '"><b>' + esc(g.n) + '</b><small>' + esc(g.d) + '</small></button>'; }).join('') + '</div>';
-        vis = vis.filter(function (x) { return grupoPlanDe(x) === gq; });
-        if (Q.sugerida && c) h += '<p class="qa-sug">Sugerida por la nota: ' + esc(c.nombre) + '</p>';
-      }
+      if (Q.sugerida && c && !(Q.bolsa && !Q.editId)) h += '<p class="qa-sug">Sugerida por la nota: ' + esc(c.nombre) + '</p>';
       h += '<div class="qa-cats">' + vis.map(function (x) { var s = estiloCat(x); return '<button type="button" class="qa-cat" style="--c:' + s.c + '" data-qa-cat="' + esc(x.id) + '" aria-pressed="' + (x.id === Q.cat) + '"><span>' + svg(s.i, 22) + '</span><em>' + esc(x.nombre) + '</em></button>'; }).join('') + '</div>';
     }
     h += '<div class="chips">' + MEDIOS.map(function (m) { return '<button type="button" class="chip" data-qa-medio="' + m.id + '" aria-pressed="' + (m.id === Q.medio) + '">' + esc(m.nombre) + '</button>'; }).join('') + interruptorNoPlan(Q) + '</div>';
-    h += cuotasQA(Q, n) + dividirQA(Q, n);
+    h += cuotasQA(Q, n);
     h += '<div class="qa-extra"><input id="qaNota" type="text" maxlength="80" list="notasList" placeholder="Nota (opcional)" value="' + esc(Q.nota || '') + '" autocapitalize="sentences" aria-label="Nota"><input id="qaFecha" type="date" value="' + esc(Q.fecha || hoy()) + '" aria-label="Fecha"></div>';
     h += filaLoDeSiempre(Q);
     h += '<datalist id="notasList">' + notasLista.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div><div class="qa-pie">';
@@ -5103,9 +5098,12 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if (!d.tarjeta) S.verDeuda = id;
     render();
   }
-  function opcionesPagoDeuda(fp, sel) {
+  /* 19.1 · El origen que se ve al abrir el panel es el mismo que se guarda si no lo cambia. */
+  function origenPagoDef(d, fp) { return fp ? 'ritual' : (d && d.tarjeta && v15() ? 'tarjeta' : (catPorAsignar() ? 'disponible' : 'cajita')); }
+  function opcionesPagoDeuda(fp, sel, d) {
     var l = [];
     if (fp) l.push(['ritual', 'Cuota del pago del ' + fCorta(fp.periodo.inicio) + ' (ritual)']);
+    if (d && d.tarjeta && v15()) l.push(['tarjeta', 'Lo apartado para la tarjeta · ' + fmt(estadoTarjetaPP(d).apartado)]);
     if (catPorAsignar()) l.push(['disponible', 'Disponible ' + (banco() || 'del banco') + ' (Por repartir)']);
     l.push(['cajita', nombreAhorro()]);
     cajitasExtra().forEach(function (c) { l.push(['caj:' + c.id, c.nombre]); });
@@ -5114,13 +5112,13 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   }
   function panelPagar(d) {
     var id = esc(d.id), hoyF = (S.pagoDraft && S.pagoDraft.fecha) || hoy(), fp = fijoPendiente(d, hoyF);
-    var origen = S.pagoOrigen || (fp ? 'ritual' : (catPorAsignar() ? 'disponible' : 'cajita'));
-    if (origen === 'ritual' && !fp) origen = 'cajita';
+    var origen = S.pagoOrigen || origenPagoDef(d, fp);
+    if (origen === 'ritual' && !fp) origen = origenPagoDef(d, null);
     var montoDef = S.pagoDraft && S.pagoDraft.monto != null ? S.pagoDraft.monto : miles(Number(d.cuota) || 0);
-    var nota = { ritual: 'Queda marcado también en el ritual de Pago.', disponible: 'Se descuenta de Por repartir.', cajita: 'Se descuenta de la Cajita.', otro: 'Baja la deuda sin descontarse de ninguna parte.' }[origen] || 'Se descuenta de esa Cajita.';
+    var nota = { tarjeta: 'Sale de lo que ya apartó para esta tarjeta al anotar las compras. Si no alcanza, lo que falte sale de Por repartir.', ritual: 'Queda marcado también en el ritual de Pago.', disponible: 'Se descuenta de Por repartir.', cajita: 'Se descuenta de la Cajita.', otro: 'Baja la deuda sin descontarse de ninguna parte.' }[origen] || 'Se descuenta de esa Cajita.';
     return '<div class="panel"><h3>Registrar un pago que ya hizo</h3><div class="row2"><div><label class="lbl" for="dp-' + id + '">Cuánto pagó</label><input id="dp-' + id + '" type="text" inputmode="numeric" value="' + esc(montoDef) + '"></div>' +
       '<div><label class="lbl" for="df-' + id + '">Fecha</label><input id="df-' + id + '" type="date" value="' + esc(hoyF) + '"></div></div>' +
-      '<div><label class="lbl" for="do-' + id + '">De dónde salió</label><select id="do-' + id + '" class="sel-grande" data-pago-origen-sel="' + id + '">' + opcionesPagoDeuda(fp, origen) + '</select><p class="hint e-margin-6px-0-0" >' + nota + '</p></div>' +
+      '<div><label class="lbl" for="do-' + id + '">De dónde salió</label><select id="do-' + id + '" class="sel-grande" data-pago-origen-sel="' + id + '">' + opcionesPagoDeuda(fp, origen, d) + '</select><p class="hint e-margin-6px-0-0" >' + nota + '</p></div>' +
       '<div class="botones"><button type="button" class="sec accent" data-pagodeuda-guardar="' + id + '">Registrar pago</button><button type="button" class="link" data-deuda-cancelar="1">Cancelar</button></div></div>';
   }
   function panelPagos(d) {
@@ -6682,7 +6680,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       var did = b.getAttribute('data-pagodeuda-guardar'), dd = deudaPorId(did); if (!dd) return;
       var pm = num(($('dp-' + did) || {}).value), pf = ($('df-' + did) || {}).value || hoy();
       if (pm <= 0) { toast('Escriba cuánto pagó.'); return; }
-      var fp = fijoPendiente(dd, pf), org = S.pagoOrigen || (fp ? 'ritual' : 'cajita');
+      var fp = fijoPendiente(dd, pf), org = S.pagoOrigen || origenPagoDef(dd, fp);
       if (org === 'ritual' && fp) {
         marcar(fp.periodo.inicio, 'fijo:' + fp.fijo.id, { hecho: true, monto: pm });
       } else {
@@ -7004,7 +7002,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var fs = ((S.plan && S.plan.fechas) || []).filter(function (f) { return !f.hecho && f.fecha >= t; }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; }), fx = fs[0];
     var ds = deseos(), an = planL('anuales');
     return listaPl([
-      hayGrupos() ? filaPl('mGrupos', 'grafico', '#E5739E', 'Mi plan del mes', 'Necesito · Disfruto · Doy · Futuro', (function () { var p = pctGrupos(); return GRUPOS19.map(function (g) { return p[g.id]; }).join('/'); })(), vistaGrupos) : '',
+      hayGrupos() ? filaPl('mGrupos', 'grafico', '#E5739E', 'Mi plan del mes', 'Necesidades · Deseos · Ahorro', (function () { var p = pctGrupos(); return GRUPOS19.map(function (g) { return p[g.id]; }).join('/'); })(), vistaGrupos) : '',
       filaPl('mResp', 'objetivo', '#3DDC97', 'Meses de respaldo', 'Si no entra plata', r.cP > 0 ? mesesCorto(r.meses) + ' meses' : '—', fichaRespaldo),
       filaPl('mCamino', 'flechas', '#FFC84A', 'El camino', act ? 'Ahora: ' + act.nombre : 'Todo al día', null, caminoHTML),
       filaPl('mFechas', 'calendario', '#45D6E8', 'Fechas de su plan', fx ? fCorta(fx.fecha) + ' · ' + fx.texto : 'Sin fechas próximas', fs.length ? String(fs.length) : '', fechasHTML),
@@ -7021,8 +7019,8 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if ((b = t.closest('[data-g19-mes]'))) { S.mesGrupos = addMes(S.mesGrupos || mesDe(hoy()), +b.getAttribute('data-g19-mes')); render(); return; }
     if (t.closest('[data-g19-editar]')) { S.g19Editar = !S.g19Editar; render(); return; }
     if (t.closest('[data-g19-guardar]')) {
-      var g = {}, tot = 0; document.querySelectorAll('[data-g19-pct]').forEach(function (i) { var v = Math.max(0, Math.min(100, parseInt(String(i.value).replace(/\D/g, ''), 10) || 0)); g[i.getAttribute('data-g19-pct')] = v; tot += v; });
-      if (tot !== 100) { toast('Los cuatro deben sumar 100 % (van ' + tot + ' %).'); return; }
+      var g = { doy: 0 }, tot = 0; document.querySelectorAll('[data-g19-pct]').forEach(function (i) { var v = Math.max(0, Math.min(100, parseInt(String(i.value).replace(/\D/g, ''), 10) || 0)); g[i.getAttribute('data-g19-pct')] = v; tot += v; });
+      if (tot !== 100) { toast('Los tres deben sumar 100 % (van ' + tot + ' %).'); return; }
       var bi = document.querySelector('[data-g19-base]'); if (bi && num(bi.value)) g.base = num(bi.value);
       S.g19Editar = false; planCon(function (pl) { pl.grupos = Object.assign({}, pl.grupos || {}, g); }); toast('Plan del mes guardado'); return;
     }
@@ -7445,16 +7443,18 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   /* ===================== 19 · Los cuatro grupos: Necesito, Disfruto, Doy y Futuro =====================
      Cada bolsa dice para qué es (grupoPlan). Al anotar se elige primero el grupo y luego la bolsa; en Metas › Grupos
      se ve el plan del mes con un porcentaje del ingreso para cada grupo. */
+  /* 19.1 · Tres grupos, como la regla 50/30/20: lo que tiene que pagar, lo que elige disfrutar y lo que guarda.
+     Las cuotas mínimas de las deudas son necesidad; lo que abone de más es ahorro. El ahorro es lo que queda del plan. */
   var GRUPOS19 = [
-    { id: 'necesito', n: 'Necesito', d: 'Lo que se gasta o se daña', c: '#3FBF9A' },
-    { id: 'disfruto', n: 'Disfruto', d: 'Salidas, juegos, antojos', c: '#E5739E' },
-    { id: 'doy', n: 'Doy', d: 'Familia y aportes', c: '#E9964A' },
-    { id: 'futuro', n: 'Futuro', d: 'Ahorro, deudas y gastos del año', c: '#6E97F0' }
+    { id: 'necesito', n: 'Necesidades', d: 'Lo que tiene que pagar sí o sí', c: '#3FBF9A' },
+    { id: 'disfruto', n: 'Deseos', d: 'Lo que elige disfrutar', c: '#E5739E' },
+    { id: 'futuro', n: 'Ahorro y deudas', d: 'Fondo, abonos extra y gastos del año', c: '#6E97F0' }
   ];
-  var PCT19 = { necesito: 50, disfruto: 20, doy: 5, futuro: 25 };
+  var PCT19 = { necesito: 50, disfruto: 30, futuro: 20 };
   function grupo19(id) { for (var i = 0; i < GRUPOS19.length; i++) if (GRUPOS19[i].id === id) return GRUPOS19[i]; return null; }
   function grupoPlanDe(c) {
     if (!c) return 'necesito';
+    if (c.grupoPlan === 'doy') return 'disfruto';
     if (c.grupoPlan && grupo19(c.grupoPlan)) return c.grupoPlan;
     if (c.anual || esReserva(c)) return 'futuro';
     if (c.reembolsable || tipoDe(c) === 'fondo') return 'necesito';
@@ -7487,7 +7487,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var pct = pctGrupos(), base = Number((S.plan && S.plan.grupos && S.plan.grupos.base) || 0), out = {};
     if (!base) base = sum(planL('ingresos').filter(function (i) { return activoItem(i, mes) && !i.probable; }), function (i) { return Number(i.monto) || 0; });
     GRUPOS19.forEach(function (g) { out[g.id] = { g: g, pct: pct[g.id], meta: Math.round(base * pct[g.id] / 100), items: [], total: 0, lleva: 0 }; });
-    function add(gid, n, v, tipo) { var o = out[gid] || out.necesito; v = Math.round(Number(v) || 0); if (!v) return; o.items.push({ n: n, v: v, tipo: tipo }); o.total += v; }
+    function add(gid, n, v, tipo) { if (gid === 'doy') gid = 'disfruto'; var o = out[gid] || out.necesito; v = Math.round(Number(v) || 0); if (!v) return; o.items.push({ n: n, v: v, tipo: tipo }); o.total += v; }
     (S.cats || []).forEach(function (c) {
       if (!activo(c) || !activaEn(c, mes) || esEfectivo(c) || esReserva(c) || c.reembolsable || (c.bolsa === 'etiqueta')) return;
       var v = presMes(c, mes, true); if (v > 0) add(grupoPlanDe(c), c.nombre, v, 'bolsa');
@@ -7497,8 +7497,8 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       var d = f.deuda ? deudaPorId(f.deuda) : null;
       if (d && d.tarjeta) {
         // De la tarjeta cuenta lo que trae el extracto de cuotas (cada cuota en su grupo) y la cuota de manejo.
-        cuotasHoy(d).forEach(function (x) { var c = x.c, t = (Number(c.tasa) || 0) / 100, cap = Number(c.cap) || (x.de > x.van ? x.pend / (x.de - x.van) : x.pend); add(c.grupo || f.grupo || 'futuro', (c.n || 'Cuota') + ' · cuota', Math.min(x.pend, cap) + x.pend * t, 'cuota'); });
-        if (cuotasHoy(d).length && Number(d.manejo)) add(f.grupo || 'futuro', 'Cuota de manejo ' + corto(d).replace(/^(la|el) /, ''), d.manejo, 'fijo');
+        cuotasHoy(d).forEach(function (x) { var c = x.c, t = (Number(c.tasa) || 0) / 100, cap = Number(c.cap) || (x.de > x.van ? x.pend / (x.de - x.van) : x.pend); add(c.grupo || 'necesito', (c.n || 'Cuota') + ' · cuota', Math.min(x.pend, cap) + x.pend * t, 'cuota'); });
+        if (cuotasHoy(d).length && Number(d.manejo)) add('necesito', 'Cuota de manejo ' + corto(d).replace(/^(la|el) /, ''), d.manejo, 'fijo');
         return;
       }
       add(f.grupo || (d ? 'futuro' : 'necesito'), f.nombre, montoFijo(f), 'fijo');
@@ -7509,26 +7509,29 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       if (g.fecha < a || g.fecha > b) return; var c = catPorId(catReporte(g)); if (!c || c.reembolsable || esReserva(c)) return;
       out[grupoPlanDe(c)].lleva += esDiferido(g) ? 0 : parteMia(g);
     });
-    var asign = sum(GRUPOS19, function (g) { return out[g.id].total; });
-    return { base: base, grupos: out, libre: base - asign, mes: mes };
+    // El ahorro es lo que queda: lo apartado (natillera, gastos del año) más lo que sobra del plan para el Fondo.
+    var gastoPlan = out.necesito.total + out.disfruto.total, fa = out.futuro, resto = base - gastoPlan - fa.total;
+    if (resto > 0) { fa.items.push({ n: 'Para el Fondo y abonos extra', v: Math.round(resto), tipo: 'resto' }); fa.total += Math.round(resto); }
+    return { base: base, grupos: out, libre: resto, mes: mes };
   }
   function vistaGrupos() {
     var m = S.mesGrupos || mesDe(hoy()), P = planGrupos(m), h = '';
     h += '<div class="g19"><div class="g19-cab"><div><small>' + esc(mesLabel(m)) + '</small><h2>Mi plan del mes</h2></div>' +
       '<div class="g19-mes"><button type="button" class="icob" data-g19-mes="-1" aria-label="Mes anterior">‹</button><button type="button" class="icob" data-g19-mes="1" aria-label="Mes siguiente">›</button></div></div>';
-    h += '<p class="g19-base">Ingreso del mes <b>' + fmt(P.base) + '</b> · repartido en 4 grupos</p>';
+    h += '<p class="g19-base">Ingreso del mes <b>' + fmt(P.base) + '</b> · repartido en ' + GRUPOS19.length + ' grupos</p>';
     h += '<div class="g19-barra" aria-hidden="true">' + GRUPOS19.map(function (g) { return '<i style="width:' + P.grupos[g.id].pct + '%;background:' + g.c + '"></i>'; }).join('') + '</div></div>';
     GRUPOS19.forEach(function (g) {
-      var o = P.grupos[g.id], pasa = o.meta > 0 && o.total > o.meta * 1.01, abierto = !!(S.g19Abierto || {})[g.id];
+      var o = P.grupos[g.id], fut = g.id === 'futuro', pasa = fut ? o.total < o.meta * 0.99 : (o.meta > 0 && o.total > o.meta * 1.01), abierto = !!(S.g19Abierto || {})[g.id];
       h += '<div class="g19-g"><button type="button" class="g19-fila" data-g19-grupo="' + g.id + '" aria-expanded="' + abierto + '"><span class="g19-pto" style="background:' + g.c + '"></span>' +
-        '<span class="t"><b>' + esc(g.n) + '</b><small>' + esc(g.d) + '</small></span><span class="v"><b>' + o.pct + ' % · ' + fmt(o.meta) + '</b><small class="' + (pasa ? 'neg' : '') + '">Asignado ' + fmt(o.total) + '</small></span></button>';
+        '<span class="t"><b>' + esc(g.n) + '</b><small>' + esc(g.d) + '</small></span><span class="v"><b>' + (fut ? 'Al menos ' : 'Hasta ') + o.pct + ' % · ' + fmt(o.meta) + '</b><small class="' + (pasa ? 'neg' : '') + '">' + (fut ? 'Queda para ahorrar ' : 'Plan ') + fmt(o.total) + '</small></span></button>';
       var w = o.meta > 0 ? Math.min(100, Math.round(o.total / o.meta * 100)) : 0;
       h += '<div class="g19-prog"><i style="width:' + w + '%;background:' + g.c + '"></i></div>';
-      h += '<p class="g19-lleva">Lleva este mes <b class="' + (o.meta > 0 && o.lleva > o.meta ? 'neg' : '') + '">' + fmt(o.lleva) + '</b>' + (pasa ? ' · el plan pasa la meta por ' + fmt(o.total - o.meta) : (o.meta > o.total * 1.01 ? ' · quedan ' + fmt(o.meta - o.total) + ' sin asignar' : '')) + '</p>';
-      if (abierto) h += '<div class="g19-items">' + (o.items.length ? o.items.sort(function (x, y) { return y.v - x.v; }).map(function (x) { return '<div><span>' + esc(x.n) + '<small>' + ({ bolsa: 'Bolsa', fijo: 'Pago fijo', sus: 'Suscripción', cuota: 'Cuota de tarjeta' }[x.tipo] || '') + '</small></span><b>' + fmt(x.v) + '</b></div>'; }).join('') : '<p class="hint">Nada asignado todavía.</p>') + '</div>';
+      h += fut ? '<p class="g19-lleva">' + (pasa ? 'Le faltan ' + fmt(o.meta - o.total) + ' para llegar al ' + o.pct + ' %' : 'Cumple la meta de ahorro') + '</p>'
+        : '<p class="g19-lleva">Lleva este mes <b class="' + (o.meta > 0 && o.lleva > o.meta ? 'neg' : '') + '">' + fmt(o.lleva) + '</b>' + (pasa ? ' · el plan pasa el ' + o.pct + ' % por ' + fmt(o.total - o.meta) : '') + '</p>';
+      if (abierto) h += '<div class="g19-items">' + (o.items.length ? o.items.sort(function (x, y) { return y.v - x.v; }).map(function (x) { return '<div><span>' + esc(x.n) + '<small>' + ({ bolsa: 'Bolsa', fijo: 'Pago fijo', sus: 'Suscripción', cuota: 'Cuota de tarjeta', resto: 'Lo que queda del plan' }[x.tipo] || '') + '</small></span><b>' + fmt(x.v) + '</b></div>'; }).join('') : '<p class="hint">Nada asignado todavía.</p>') + '</div>';
       h += '</div>';
     });
-    h += '<div class="g19"><p class="g19-base">' + (P.libre >= 0 ? 'Sin asignar en el plan: <b>' + fmt(P.libre) + '</b>. Lo que sobre va al Fondo.' : 'El plan asigna <b>' + fmt(-P.libre) + '</b> más de lo que entra.') + '</p>';
+    h += '<div class="g19">' + (P.libre < 0 ? '<p class="g19-base">El plan asigna <b>' + fmt(-P.libre) + '</b> más de lo que entra.</p>' : '');
     if (S.g19Editar) {
       var pc = pctGrupos();
       h += '<div class="g19-ed">' + GRUPOS19.map(function (g) { return '<label><span>' + esc(g.n) + '</span><input type="text" inputmode="numeric" data-g19-pct="' + g.id + '" value="' + pc[g.id] + '"><em>%</em></label>'; }).join('') +
