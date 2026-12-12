@@ -2,7 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-iOY9zW9A1MawE+8NTkNsro1JxsV2WPs73Zw2oUjQg7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-BgEG2cbND8ZMUYZjd0h6MaT6JLui8Bp+bXU5lZp8b6M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Serena</title>
 <meta name="description" content="Sus finanzas al día: gastos por quincena, ingresos, lo que le deben, el ritual de pago, el colchón y las deudas.">
@@ -2153,7 +2153,15 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
 .qa-grupo[aria-pressed="true"] { border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 16%, var(--surface)); }
 .qa-sug { margin: -4px 2px 10px; font-size: 0.8rem; color: var(--muted); }
 .qa-cuotas, .qa-div { display: grid; gap: 8px; margin-top: 12px; }
-.qa-cuotas .chips .chip { min-width: 44px; justify-content: center; }
+.qa-cuo-f { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+.qa-cuo-f.una { grid-template-columns: minmax(0, 1fr); }
+.qa-cuo-f label, .qa-tasa { display: grid; gap: 4px; min-width: 0; }
+.qa-cuo-f select { width: 100%; min-height: 46px; font-size: 16px; }
+.qa-tasa-in { display: grid; grid-template-columns: 5.5em auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.qa-tasa-in input { width: 100%; min-height: 46px; font-size: 16px; text-align: center; }
+.qa-tasa-in small { color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+.qa-cobrar { margin-top: 2px; }
+#qaCobrarA { width: 100%; min-height: 46px; font-size: 16px; }
 .qa-div-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
 .qa-div-f { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 7em) 44px; gap: 6px; align-items: center; }
 .qa-div-f input { min-width: 0; }
@@ -2490,7 +2498,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function tarjetas() { return MEDIOS.filter(function (m) { return m.tarjeta; }); }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  var VERSION_APP = '19.1';
+  var VERSION_APP = '19.2';
   var TABS = ['hoy', 'plata', 'pago', 'metas', 'mes', 'ajustes'];
   var COLECCIONES = ['gastos', 'ingresos', 'dias', 'deudas', 'pagos', 'config', 'prestamos', 'abonos', 'cuadres', 'retiros'];
   var LS = { conn: 'bolsillos.conexion', datos: 'bolsillos.datos', cola: 'bolsillos.cola', sync: 'bolsillos.sync', navegador: 'bolsillos.navegador', puente: 'bolsillos.puente', discreto: 'bolsillos.discreto', bloqueo: 'bolsillos.bloqueo', cubrir: 'bolsillos.cubrir' };
@@ -3670,14 +3678,14 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   /* "Su plata, por dentro" ahora vive en una hoja: Para qué es (con su barra de colores) y Dónde está (como el banco). */
   function hojaDia(b, p) {
     var t = hoy(), N = diasEntre(p.desde, p.fin) + 1, k = Math.max(1, Math.min(N, diasEntre(p.desde, t) + 1)), rest = Math.max(1, N - k + 1);
-    var q = Math.max(0, b.queda), porDia = q / rest, sh = saldoHoy(), nb = banco() || 'el banco', vista = S.ddVista === 'donde' ? 'donde' : 'para';
+    var q = Math.max(0, b.queda), porDia = q / rest, sh = saldoHoy(), nb = banco() || 'el banco', vista = S.ddVista === 'para' ? 'para' : 'donde';
     var h = '<div class="asa"></div><div class="h1">Su plata hoy<button type="button" class="cc-cerrar" data-dd="1" aria-label="Cerrar">' + svg('cerrar', 16) + '</button></div>' +
       '<button type="button" class="cc-tot" data-dd="1" aria-label="Cerrar su plata hoy"><small>$</small>' + cifra(sh.total) + '</button><p class="cc-sub">' + esc(banco() || 'Banco') + ' + Efectivo · ' + esc(nombreAhorro()) + ' va aparte</p>';
     var uc = ultimoCuadreDoc();
     if (uc && uc.fecha === t) h += '<div class="cc-cuad ok">' + icoC('check', '#3DDC97') + '<span class="t">Cuadra con el banco · hoy<small>Diferencia de ' + fmt(Math.abs(Number(uc.diferencia) || 0)) + '</small></span></div>';
     else h += '<div class="cc-cuad">' + icoC('cuadre', '#FFC84A') + '<span class="t">' + (uc ? 'Último cuadre: ' + (diasEntre(uc.fecha, t) === 1 ? 'ayer' : fCorta(uc.fecha)) : 'Todavía no ha cuadrado') +
       '<small>' + (uc ? 'Hace ' + diasEntre(uc.fecha, t) + (diasEntre(uc.fecha, t) === 1 ? ' día' : ' días') + ' · le dio ' + fmt(Math.abs(Number(uc.diferencia) || 0)) + ' de diferencia' : 'Compare con lo que dice el banco') + '</small></span><button type="button" class="cc-btn" data-abrir-cuadre="1">Cuadrar</button></div>';
-    h += '<div class="cc-seg2" role="group" aria-label="Cómo verla"><button type="button" data-dd-vista="para" aria-pressed="' + (vista === 'para') + '">Para qué es</button><button type="button" data-dd-vista="donde" aria-pressed="' + (vista === 'donde') + '">Dónde está</button></div>';
+    h += '<div class="cc-seg2" role="group" aria-label="Cómo verla"><button type="button" data-dd-vista="donde" aria-pressed="' + (vista === 'donde') + '">Dónde está</button><button type="button" data-dd-vista="para" aria-pressed="' + (vista === 'para') + '">Para qué es</button></div>';
     if (vista === 'para') {
       var partes = partesPlata(b, p, sh).map(function (x, i) { x.c = i === 0 ? '#FFC84A' : vivo(x.c); return x; }), pos = partes.filter(function (x) { return x.v > 0; });
       if (pos.length) h += '<div class="cc-stack">' + pos.map(function (x) { return '<i style="background:' + x.c + ';flex:' + Math.round(x.v) + '"></i>'; }).join('') + '</div>';
@@ -4288,7 +4296,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     renderQA();
   }
   function cerrarQA() { S.qa = null; document.body.classList.remove('qa-abierta'); $('qaFondo').hidden = true; $('qa').hidden = true; $('qa').innerHTML = ''; }
-  function leerQA() { var Q = S.qa; if (!Q) return; if (Q.otros) Q.otros.forEach(function (o, i) { if ($('qaOtroP' + i)) o.p = $('qaOtroP' + i).value; if ($('qaOtroV' + i)) o.v = $('qaOtroV' + i).value; }); if ($('qaNota')) Q.nota = $('qaNota').value; if ($('qaFecha')) Q.fecha = $('qaFecha').value || hoy(); if ($('qaMovMonto')) Q.movMonto = $('qaMovMonto').value; if ($('qaCuadrar')) Q.cuadrarVal = $('qaCuadrar').value; }
+  function leerQA() { var Q = S.qa; if (!Q) return; if (Q.otros) Q.otros.forEach(function (o, i) { if ($('qaOtroP' + i)) o.p = $('qaOtroP' + i).value; if ($('qaOtroV' + i)) o.v = $('qaOtroV' + i).value; }); if ($('qaNota')) Q.nota = $('qaNota').value; if ($('qaFecha')) Q.fecha = $('qaFecha').value || hoy(); if ($('qaMovMonto')) Q.movMonto = $('qaMovMonto').value; if ($('qaCuadrar')) Q.cuadrarVal = $('qaCuadrar').value; if ($('qaTasa')) Q.tasaTxt = $('qaTasa').value; if ($('qaCobrarA')) Q.cobrarA = $('qaCobrarA').value; }
   function etiquetasBolsa(mes) { return (S.cats || []).filter(function (c) { return enBolsa(c) && !esPrincipal(c) && activo(c) && activaEn(c, mes); }); }
   function catsParaAnotar(mes) { var hayEt = etiquetasBolsa(mes).length > 0; return (S.cats || []).filter(function (c) { return activo(c) && activaEn(c, mes) && !esEfectivo(c) && !(hayEt && esPrincipal(c)); }); }
   /* Lo que dice una categoría de la bolsa: siempre la bolsa entera. */
@@ -4341,6 +4349,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   }
   function renderQA() {
     var Q = S.qa, box = $('qa'); if (!Q) return;
+    var cu0 = box.querySelector('.qa-cuerpo'); if (cu0 && Q._vivo) Q._st = cu0.scrollTop;
     var c = Q.cat ? catPorId(Q.cat) : null, e = estiloCat(c), n = Number(Q.monto) || 0, mes = mesDe(Q.fecha || hoy());
     /* 18 · Tres partes: arriba (encabezado y cifra) y abajo (teclado y botón) quedan quietas; lo del medio se desliza.
        Así la X nunca queda debajo de la hora y la batería, y el botón ya no tapa el teclado. */
@@ -4369,30 +4378,51 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       if (Q.sugerida && c && !(Q.bolsa && !Q.editId)) h += '<p class="qa-sug">Sugerida por la nota: ' + esc(c.nombre) + '</p>';
       h += '<div class="qa-cats">' + vis.map(function (x) { var s = estiloCat(x); return '<button type="button" class="qa-cat" style="--c:' + s.c + '" data-qa-cat="' + esc(x.id) + '" aria-pressed="' + (x.id === Q.cat) + '"><span>' + svg(s.i, 22) + '</span><em>' + esc(x.nombre) + '</em></button>'; }).join('') + '</div>';
     }
+    if (c && c.cobrable && !Q.editId) {
+      h += '<div class="chips qa-cobrar"><button type="button" class="chip" data-qa-cobrar="0" aria-pressed="' + !Q.cobrar + '">Lo asumo yo</button><button type="button" class="chip" data-qa-cobrar="1" aria-pressed="' + !!Q.cobrar + '">Por cobrar</button></div>';
+      if (Q.cobrar) {
+        var ents = []; (S.prestamos || []).forEach(function (x) { if (x.tipo === 'trabajo' && x.persona && ents.indexOf(x.persona) < 0) ents.push(x.persona); });
+        h += '<input id="qaCobrarA" type="text" list="entidadesList" maxlength="40" autocapitalize="words" placeholder="¿A quién se lo cobra? Ej: UT Por Antioquia" value="' + esc(Q.cobrarA || '') + '" aria-label="A quién se lo cobra">' +
+          '<datalist id="entidadesList">' + ents.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' +
+          '<p class="hint">Sale de ' + esc(c.nombre) + ' y queda en Le deben. Cuando le paguen, vuelve a ' + esc(c.nombre) + '.</p>';
+      }
+    }
     h += '<div class="chips">' + MEDIOS.map(function (m) { return '<button type="button" class="chip" data-qa-medio="' + m.id + '" aria-pressed="' + (m.id === Q.medio) + '">' + esc(m.nombre) + '</button>'; }).join('') + interruptorNoPlan(Q) + '</div>';
     h += cuotasQA(Q, n);
     h += '<div class="qa-extra"><input id="qaNota" type="text" maxlength="80" list="notasList" placeholder="Nota (opcional)" value="' + esc(Q.nota || '') + '" autocapitalize="sentences" aria-label="Nota"><input id="qaFecha" type="date" value="' + esc(Q.fecha || hoy()) + '" aria-label="Fecha"></div>';
     h += filaLoDeSiempre(Q);
     h += '<datalist id="notasList">' + notasLista.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div><div class="qa-pie">';
     h += '<div class="teclado">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'x'].map(function (k) { return '<button type="button" data-k="' + k + '"' + (k === 'x' ? ' aria-label="Borrar"' : '') + '>' + (k === 'x' ? svg('borrar', 24) : k) + '</button>'; }).join('') + '</div>';
-    if (Q.pausa) h += cajaPausa(Q); else h += '<button type="button" class="primary" data-qa-guardar="1"' + (n && c ? '' : ' disabled') + '>' + (quincenaCerrada(Q.fecha || hoy()) && n && c ? (Q.editId ? 'Cambiar igual' : 'Anotar igual') : (Q.editId ? 'Guardar cambios' : (n && c ? 'Anotar ' + fmt(n) + ' en ' + esc(c.nombre) : 'Anotar gasto'))) + '</button>';
+    if (Q.pausa) h += cajaPausa(Q); else h += '<button type="button" class="primary" data-qa-guardar="1"' + (n && c ? '' : ' disabled') + '>' + (quincenaCerrada(Q.fecha || hoy()) && n && c ? (Q.editId ? 'Cambiar igual' : 'Anotar igual') : (Q.editId ? 'Guardar cambios' : (n && c ? (c.cobrable && Q.cobrar && !Q.editId ? 'Guardar por cobrar · ' + fmt(n) : 'Anotar ' + fmt(n) + ' en ' + esc(c.nombre)) : 'Anotar gasto'))) + '</button>';
     h += '</div>';
-    box.innerHTML = h;
+    box.innerHTML = h; Q._vivo = true;
+    var cu1 = box.querySelector('.qa-cuerpo'); if (cu1 && Q._st) cu1.scrollTop = Q._st;
   }
   /* 19 · Con tarjeta: a cuántas cuotas y si tienen interés. De la bolsa no sale nada; cada cuota sale con el pago de la tarjeta. */
   function tarjetaDeMedio(m) { return (S.deudas || []).filter(function (x) { return x.tarjeta === m; })[0] || null; }
   function cuotasQA(Q, n) {
     if (!medio(Q.medio).tarjeta) return '';
+    var cq = catPorId(Q.cat); if (Q.cobrar && cq && cq.cobrable && !Q.editId) return '<p class="hint">Para cobrarlo, anótelo con débito, transferencia o efectivo.</p>';
     var g0 = null; if (Q.editId) S.gastos.forEach(function (x) { if (x.id === Q.editId) g0 = x; });
-    if (g0) return esDiferido(g0) ? '<p class="hint">Compra a ' + g0.cuotas + ' cuotas' + (Number(g0.tasa) ? ' con interés' : ' sin interés') + '.</p>' : '';
-    var nc = Number(Q.cuotas) || 1, dT = tarjetaDeMedio(Q.medio), tasaT = leerTasa(dT && dT.tasa) || 0, conInt = Q.tasaTipo === 'tarjeta';
-    var h = '<div class="qa-cuotas"><span class="lbl">Cuotas</span><div class="chips">' + [1, 2, 3, 6, 12, 24, 36].map(function (k) { return '<button type="button" class="chip" data-qa-cuotas="' + k + '" aria-pressed="' + (k === nc) + '">' + k + '</button>'; }).join('') + '</div>';
-    if (nc > 1) {
-      h += '<div class="chips"><button type="button" class="chip" data-qa-tasa="0" aria-pressed="' + !conInt + '">Sin interés</button><button type="button" class="chip" data-qa-tasa="tarjeta" aria-pressed="' + conInt + '">Con interés' + (tasaT ? ' (' + tasaCajTxt(tasaT) + ' % al mes)' : '') + '</button></div>';
-      var cap = n / nc, prim = cap + (conInt ? n * tasaT / 100 : 0);
-      h += '<p class="hint">' + (n ? 'Cada mes ' + (conInt ? '≈ ' + fmt(cap) + ' más intereses (la primera ≈ ' + fmt(prim) + ')' : fmt(cap)) + '. ' : '') + 'La tarjeta sube el total, pero de la bolsa no sale nada ahora: cada cuota sale con el pago de la tarjeta.</p>';
+    if (g0) return esDiferido(g0) ? '<p class="hint">Compra a ' + g0.cuotas + ' cuotas' + (Number(g0.tasa) ? ' con interés (' + tasaCajTxt(Number(g0.tasa)) + ' % al mes)' : ' sin interés') + '.</p>' : '';
+    var forma = Q.forma || 'una', dT = tarjetaDeMedio(Q.medio), tasaT = leerTasa(dT && dT.tasa) || 0, nc = Number(Q.cuotas) || 1;
+    var ops = [['una', 'Una cuota'], ['sin', 'A cuotas sin interés'], ['con', 'A cuotas con interés']];
+    var h = '<div class="qa-cuotas"><div class="qa-cuo-f' + (forma === 'una' ? ' una' : '') + '"><label><span class="lbl">Forma de pago</span><select id="qaForma">' +
+      ops.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === forma ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+    if (forma !== 'una') {
+      var nn = []; for (var k = 2; k <= 36; k++) nn.push('<option value="' + k + '"' + (k === nc ? ' selected' : '') + '>' + k + ' cuotas</option>');
+      h += '<label><span class="lbl">Cuántas</span><select id="qaCuotas">' + nn.join('') + '</select></label>';
     }
+    h += '</div>';
+    if (forma === 'con') h += '<label class="qa-tasa"><span class="lbl">Interés al mes</span><span class="qa-tasa-in"><input id="qaTasa" type="text" inputmode="decimal" maxlength="6" value="' + esc(Q.tasaTxt != null ? Q.tasaTxt : tasaCajTxt(tasaT)) + '" aria-label="Interés al mes"><b>%</b><small>' + (tasaT ? 'La de la tarjeta es ' + tasaCajTxt(tasaT) + ' %. Cámbiela si esta compra tiene otra.' : 'Escriba la tasa de esta compra.') + '</small></span></label>';
+    if (forma !== 'una') h += '<p class="hint" id="qaCuoHint">' + textoCuota(Q, n) + '</p>';
     return h + '</div>';
+  }
+  function tasaQA(Q) { if (Q.forma !== 'con') return 0; var dT = tarjetaDeMedio(Q.medio); return (Q.tasaTxt != null ? leerTasa(Q.tasaTxt) : leerTasa(dT && dT.tasa)) || 0; }
+  function box0() { return document.querySelector('#qa .qa-queda'); }
+  function textoCuota(Q, n) {
+    var nc = Number(Q.cuotas) || 1, tasa = tasaQA(Q), cap = n / nc, prim = cap + n * tasa / 100;
+    return n ? 'Cada mes ' + (tasa ? '≈ ' + fmt(cap) + ' más intereses (la primera ≈ ' + fmt(prim) + ')' : fmt(cap)) + '.' : 'Escriba el valor para ver la cuota.';
   }
   /* 19 · Pagó por otros: lo de ellos queda en Le deben y en los informes cuenta solo su parte. */
   function dividirQA(Q, n) {
@@ -4411,7 +4441,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var tj = medio(Q.medio).tarjeta, yn = tj && (Q.fecha || hoy()) >= tarjDesde();
     if (tj && !yn) return 'Con tarjeta: suma a la deuda, no sale de su plata';
     var g1 = null; if (Q.editId) S.gastos.forEach(function (x) { if (x.id === Q.editId) g1 = x; });
-    var nq = g1 ? Number(g1.cuotas) || 1 : Number(Q.cuotas) || 1;
+    var nq = g1 ? Number(g1.cuotas) || 1 : (Q.forma && Q.forma !== 'una' ? Number(Q.cuotas) || 1 : 1);
     if (tj && nq > 1) return 'A ' + nq + ' cuotas: la tarjeta sube ' + fmt(n) + '<br><small>De ' + esc(c.nombre) + ' no sale nada ahora; cada cuota sale con el pago de la tarjeta</small>';
     var r = quedaQA0(c, n, Q);
     return yn && r && n > 0 ? r + '<br><small>' + fmt(n) + ' quedan apartados para pagar la ' + esc(medio(Q.medio).nombre.replace(/^Tarjeta /, '')) + '</small>' : r;
@@ -4441,6 +4471,17 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var Q = S.qa, monto = Number(Q.monto) || 0, cat = catPorId(Q.cat);
     if (monto <= 0) { toast('Escriba cuánto gastó.'); return; }
     if (!cat) { toast('Elija una categoría.'); return; }
+    /* 19.2 · Trabajo por cobrar: es plata que sale de la bolsa y queda en Le deben; al cobrarla vuelve a la bolsa. */
+    if (cat.cobrable && Q.cobrar && !Q.editId) {
+      if (medio(Q.medio).tarjeta) { toast('Por cobrar: elija débito, transferencia o efectivo.'); return; }
+      var quien = String(Q.cobrarA || '').trim(); if (!quien) { toast('Escriba a quién se lo cobra.'); var ca0 = $('qaCobrarA'); if (ca0) ca0.focus(); return; }
+      if (S.puenteV < 2) { toast('Primero actualice el puente de su hoja.'); return; }
+      var fc = Q.fecha || hoy(), dp = { persona: quien, monto: monto, fecha: fc, mes: mesDe(fc), origen: 'bol:' + cat.id, tipo: 'trabajo', nota: String(Q.nota || '').trim() || cat.nombre, creado: ahoraISO() };
+      if (Q.medio === 'efectivo') dp.enEfectivo = true;
+      S.selCat = cat.id; S.selMedio = Q.medio;
+      cerrarQA(); guardar('prestamos', nuevoId(), dp);
+      toast('Por cobrar: ' + quien + ' le debe ' + fmt(monto)); return;
+    }
     var pz = pidePausa(Q, cat, monto); if (pz) { Q.pausa = pz; renderQA(); return; }
     var fecha = Q.fecha || hoy();
     var doc = { fecha: fecha, mes: mesDe(fecha), monto: monto, categoria: cat.id, medio: Q.medio, nota: String(Q.nota || '').trim(), creado: ahoraISO() };
@@ -4457,7 +4498,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     }
     if (cat.reembolsable) doc.cobrado = false;
     /* 19 · A cuotas y pagado por otros. */
-    if (medio(Q.medio).tarjeta && Number(Q.cuotas) > 1) { var dT = tarjetaDeMedio(Q.medio); doc.cuotas = Number(Q.cuotas); doc.tasa = Q.tasaTipo === 'tarjeta' ? (leerTasa(dT && dT.tasa) || 0) : 0; }
+    if (medio(Q.medio).tarjeta && Q.forma && Q.forma !== 'una' && Number(Q.cuotas) > 1) { doc.cuotas = Number(Q.cuotas); doc.tasa = tasaQA(Q); }
     var otros = (Q.dividir ? Q.otros || [] : []).map(function (o) { return { p: String(o.p || '').trim(), v: num(o.v) }; }).filter(function (o) { return o.p && o.v > 0; });
     if (otros.length) { if (sum(otros, function (o) { return o.v; }) > monto) { toast('Lo de los otros pasa del total.'); return; } doc.otros = otros; }
     var deseoId = Q.deseo, gid = nuevoId();
@@ -6157,12 +6198,11 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       var c0 = catPorId(Q.cat); if (!c0 || grupoPlanDe(c0) !== Q.grupo) { var l0 = catsParaAnotar(mesDe(Q.fecha || hoy())).filter(function (x) { return grupoPlanDe(x) === Q.grupo; }); Q.cat = l0.length ? l0[0].id : null; }
       renderQA(); return;
     }
-    if ((b = t.closest('[data-qa-cuotas]'))) { leerQA(); Q.cuotas = +b.getAttribute('data-qa-cuotas'); renderQA(); return; }
-    if ((b = t.closest('[data-qa-tasa]'))) { leerQA(); Q.tasaTipo = b.getAttribute('data-qa-tasa'); renderQA(); return; }
+    if ((b = t.closest('[data-qa-cobrar]'))) { leerQA(); Q.cobrar = b.getAttribute('data-qa-cobrar') === '1'; renderQA(); if (Q.cobrar) setTimeout(function () { var ca = $('qaCobrarA'); if (ca && !ca.value) ca.focus(); }, 30); return; }
     if (t.closest('[data-qa-dividir]')) { leerQA(); Q.dividir = true; Q.otros = Q.otros && Q.otros.length ? Q.otros : [{ p: '', v: '' }]; renderQA(); setTimeout(function () { var i0 = $('qaOtroP0'); if (i0) i0.focus(); }, 30); return; }
     if (t.closest('[data-qa-otro-mas]')) { leerQA(); Q.otros = (Q.otros || []).concat([{ p: '', v: '' }]); renderQA(); return; }
     if ((b = t.closest('[data-qa-otro-quitar]'))) { leerQA(); Q.otros.splice(+b.getAttribute('data-qa-otro-quitar'), 1); if (!Q.otros.length) Q.dividir = false; renderQA(); return; }
-    if ((b = t.closest('[data-qa-medio]'))) { leerQA(); Q.medio = b.getAttribute('data-qa-medio'); renderQA(); return; }
+    if ((b = t.closest('[data-qa-medio]'))) { leerQA(); Q.medio = b.getAttribute('data-qa-medio'); Q.tasaTxt = null; renderQA(); return; }
     if ((b = t.closest('[data-frec]'))) { var f = frecs[+b.getAttribute('data-frec')]; if (!f) return; leerQA(); Q.monto = String(f.monto); Q.nota = f.nota; Q.cat = f.cat; Q.medio = f.medio; renderQA(); return; }
     if (t.closest('[data-qa-info]')) { leerQA(); Q.verInfo = !Q.verInfo; Q.panel = null; renderQA(); return; }
     if ((b = t.closest('[data-qa-panel]'))) { leerQA(); var pk = b.getAttribute('data-qa-panel'); Q.panel = Q.panel === pk ? null : pk; renderQA(); return; }
@@ -6198,10 +6238,17 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   $('qa').addEventListener('input', function (e) {
     var Q = S.qa; if (!Q || !e.target) return;
     if (/^qaOtroV/.test(e.target.id)) { leerQA(); return; }
+    if (e.target.id === 'qaTasa') { leerQA(); var ch = $('qaCuoHint'); if (ch) ch.innerHTML = textoCuota(Q, Number(Q.monto) || 0); var qq0 = box0(); if (qq0) qq0.innerHTML = quedaQA(catPorId(Q.cat), Number(Q.monto) || 0, Q); return; }
+    if (e.target.id === 'qaCobrarA') { leerQA(); return; }
     if (e.target.id !== 'qaNota' || Q.catManual || Q.editId || Q.bolsa || !hayGrupos()) return;
     var k = sugerirCat(e.target.value); if (!k || k === Q.cat) return;
     var pos = e.target.selectionStart; Q.nota = e.target.value; Q.cat = k; Q.grupo = grupoPlanDe(catPorId(k)); Q.sugerida = true;
     renderQA(); var nn = $('qaNota'); if (nn) { nn.focus(); try { nn.setSelectionRange(pos, pos); } catch (x) {} }
+  });
+  $('qa').addEventListener('change', function (e) {
+    var Q = S.qa, id = e.target && e.target.id; if (!Q) return;
+    if (id === 'qaForma') { leerQA(); Q.forma = e.target.value; Q.cuotas = Q.forma === 'una' ? 1 : (Number(Q.cuotas) > 1 ? Number(Q.cuotas) : 12); renderQA(); }
+    else if (id === 'qaCuotas') { leerQA(); Q.cuotas = +e.target.value || 1; renderQA(); }
   });
   $('movQ').addEventListener('input', function () { S.movQ = $('movQ').value; S.movAbierto = null; renderMovs(S.per); });
   $('movQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('movQ').blur(); } });
@@ -7475,8 +7522,14 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   }
   function pctGrupos() { var g = (S.plan && S.plan.grupos) || {}, o = {}; GRUPOS19.forEach(function (x) { o[x.id] = g[x.id] != null ? Number(g[x.id]) : PCT19[x.id]; }); return o; }
   /* Sugerencia al escribir la nota: la bolsa que usó la última vez para algo que empezaba igual. */
+  var PALABRAS192 = [
+    [/^(motilad|pelu|barber|ropa|jean|camis|tenis|zapat|media|pantal|chaquet|buzo|gorra|aseo|desodor|crema|cepillo|estuche|vidrio|forro)/, 'personales'],
+    [/^(parque|indriver|uber|didi|taxi|bus|metro|gasolin|tanque|lavad|peaje|aire|llanta|aceite|moto)/, 'nmax'],
+    [/^(encomiend|refriger|fotocop|impres|papeler)/, 'trabajo']
+  ];
   function sugerirCat(nota) {
     var p = sinTildes(String(nota || '').toLowerCase()).trim().split(/\s+/)[0]; if (!p || p.length < 3) return null;
+    for (var r = 0; r < PALABRAS192.length; r++) if (PALABRAS192[r][0].test(p)) { var cr = catPorId(PALABRAS192[r][1]); if (cr && activo(cr)) return cr.id; }
     var gs = (S.gastos || []).filter(function (g) { return sinTildes(String(g.nota || '').toLowerCase()).indexOf(p) >= 0; });
     gs.sort(function (a, b) { return (a.creado || a.fecha) < (b.creado || b.fecha) ? 1 : -1; });
     for (var i = 0; i < gs.length; i++) { var k = catReporte(gs[i]), c = catPorId(k); if (c && activo(c) && !c.reembolsable) return k; }
