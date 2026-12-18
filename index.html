@@ -2,7 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-qcPpMlWWGR8wxEO7EI0OjWjaczySIxDLAvIY9YsPRNI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-/kllTVgT9w02Pkvz0F/rCOc4DgpV/jTA5vniNLxa+Ug='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Serena</title>
 <meta name="description" content="Sus finanzas al día: gastos por quincena, ingresos, lo que le deben, el ritual de pago, el colchón y las deudas.">
@@ -2500,7 +2500,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function tarjetas() { return MEDIOS.filter(function (m) { return m.tarjeta; }); }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  var VERSION_APP = '19.3';
+  var VERSION_APP = '19.3.1';
   var TABS = ['hoy', 'plata', 'pago', 'metas', 'mes', 'ajustes'];
   var COLECCIONES = ['gastos', 'ingresos', 'dias', 'deudas', 'pagos', 'config', 'prestamos', 'abonos', 'cuadres', 'retiros'];
   var LS = { conn: 'bolsillos.conexion', datos: 'bolsillos.datos', cola: 'bolsillos.cola', sync: 'bolsillos.sync', navegador: 'bolsillos.navegador', puente: 'bolsillos.puente', discreto: 'bolsillos.discreto', bloqueo: 'bolsillos.bloqueo', cubrir: 'bolsillos.cubrir' };
@@ -9030,12 +9030,16 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function recurrente(i) { return !!i.hasta && (!i.desde || String(i.desde) < String(i.hasta)); }
   function hueco() {
     if (MEMO.hueco !== undefined) return MEMO.hueco;
-    var ings = planL('ingresos').filter(recurrente), res = null;
+    var ings = planL('ingresos').filter(recurrente), res = null, mes0 = mesDe(hoy());
+    /* 19.3.1 · El hueco es el del ingreso principal (el más grande de los que siguen vigentes), no el de un ingreso
+       pequeño que ya se acabó (la cuota del Mac hacía creer que el contrato que vuelve era de $350.000). */
+    var vig = ings.filter(function (i) { return String(i.hasta) >= mes0; }), principal = null;
+    (vig.length ? vig : ings).forEach(function (i) { if (!principal || (Number(i.monto) || 0) > (Number(principal.monto) || 0)) principal = i; });
     if (ings.length) {
       var q = periodoDe(hoy()), ini = inicioApp();
       for (var k = 0; k < 48 && !res; k++, q = perSig(q)) {
         if (q.inicio < ini) continue;
-        var acabados = ings.filter(function (i) { return String(i.hasta) < q.mesPago; });
+        var acabados = ings.filter(function (i) { return String(i.hasta) < q.mesPago && String(i.nombre || '') === String(principal.nombre || ''); });
         if (!acabados.length) continue;
         var it = itemsPago(q);
         if (it.tIng >= it.tFij + it.tBol) continue;
@@ -9076,10 +9080,11 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     });
   }
   var ESC_DIAS = 120; // la línea amarilla va desde el hueco hasta 4 meses después
+  function perIni(f) { var d = +String(f).slice(8, 10); return String(f).slice(0, 8) + (d <= 15 ? '01' : '16'); }
   function escenario() {
     var hu = hueco(); if (!hu) return null;
     var lim = addDias(hu.inicio, ESC_DIAS), f = String(((S.plan || {}).escenario || {}).fecha || '');
-    if (!f || f < hu.inicio || f > lim) f = addDias(hu.inicio, 30);
+    if (!f || f < perIni(hu.inicio) || f > lim) f = addDias(hu.inicio, 30);
     return { ref: hu.ref, ini: f, hueco: hu.inicio, lim: lim };
   }
   /* Lo que el fondo tiene que cubrir en el hueco: lo que falta en cada pago desde el hueco hasta que el ingreso del
