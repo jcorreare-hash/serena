@@ -2,7 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-/kllTVgT9w02Pkvz0F/rCOc4DgpV/jTA5vniNLxa+Ug='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-roWBHh9EL2PwDsbtsJbzenNc9HePunAD680WYO9n32A=' 'sha256-hG7AQKMBIzZIs/x+VomfY3r5WEraYojwZ2Hz95SEI9A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Serena</title>
 <meta name="description" content="Sus finanzas al día: gastos por quincena, ingresos, lo que le deben, el ritual de pago, el colchón y las deudas.">
@@ -2500,7 +2500,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function tarjetas() { return MEDIOS.filter(function (m) { return m.tarjeta; }); }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  var VERSION_APP = '19.3.1';
+  var VERSION_APP = '19.3.2';
   var TABS = ['hoy', 'plata', 'pago', 'metas', 'mes', 'ajustes'];
   var COLECCIONES = ['gastos', 'ingresos', 'dias', 'deudas', 'pagos', 'config', 'prestamos', 'abonos', 'cuadres', 'retiros'];
   var LS = { conn: 'bolsillos.conexion', datos: 'bolsillos.datos', cola: 'bolsillos.cola', sync: 'bolsillos.sync', navegador: 'bolsillos.navegador', puente: 'bolsillos.puente', discreto: 'bolsillos.discreto', bloqueo: 'bolsillos.bloqueo', cubrir: 'bolsillos.cubrir' };
@@ -2638,6 +2638,12 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function entroPago(k) {
     var d = (typeof S !== 'undefined' && S && S.pagos) ? S.pagos[k] : null, e = d && d.entro;
     return e && e < k && diasEntre(e, k) <= 10 ? e : k;
+  }
+  /* 19.3.2 · Día en que de verdad entró la plata de un pago (hasta 16 días antes). Sirve para contar la plata desde
+     ese día. La quincena sigue usando entroPago (máximo 10 días): un pago muy adelantado no mueve la quincena. */
+  function llegoPago(k) {
+    var d = (typeof S !== 'undefined' && S && S.pagos) ? S.pagos[k] : null, e = d && d.entro;
+    return e && e < k && diasEntre(e, k) <= 16 ? e : entroPago(k);
   }
   function periodoDe(f) {
     var p = periodoNominal(f), n = periodoNominal(addDias(p.fin, 1));
@@ -3211,10 +3217,10 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   }
   function sobrantesDesde(fb) {
     var s = 0, t = hoy(), ini = inicioApp();
-    Object.keys(S.pagos).forEach(function (k) { var e = entroPago(k); if (e <= fb || k < ini || e > t || enR15(k)) return; s += sobranteRitual(periodoDeClave(k)); });
+    Object.keys(S.pagos).forEach(function (k) { var e = llegoPago(k); if (e <= fb || k < ini || e > t || enR15(k)) return; s += sobranteRitual(periodoDeClave(k)); });
     var v = v15();
-    if (v) for (var q = periodoDeClave(v.ritual), n = 0; q.pago <= t && n < 400; q = perSig(q), n++) {
-      if (q.pago <= fb || !arrancoPer(q)) continue;
+    if (v) for (var q = periodoDeClave(v.ritual), n = 0; llegoPago(q.inicio) <= t && n < 400; q = perSig(q), n++) {
+      if (llegoPago(q.inicio) <= fb || !arrancoPer(q)) continue;
       s += sobranteR15(q);
     }
     return s;
@@ -3354,7 +3360,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
   function esperadoDia() {
     var p = periodoDe(hoy()), q = quedaDia(p), pend = pendientesPeriodo(p), n = perSig(p), nueva = 0, diaPago = n.pago === hoy();
     // Día de pago con el ritual ya empezado: la plata del día de la quincena que arranca mañana ya está en el disponible.
-    if (diaPago && ritualEmpezado(n)) {
+    if ((diaPago || llegoPago(n.inicio) <= hoy()) && ritualEmpezado(n)) {
       nueva = sum((S.cats || []).filter(esDia), function (c) { return presPer(c, n); });
       pend = pend.concat(pendientesPeriodo(n));
     }
@@ -3382,7 +3388,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     S.abonos.forEach(function (a) { if (a.deuda === d.id && a.fecha > fb) out.push({ fecha: a.fecha, monto: Number(a.monto) || 0, tipo: 'abono', origen: a.origen, id: a.id }); });
     var fijos = fijosDeDeuda(d.id);
     Object.keys(S.pagos).forEach(function (k) {
-      var e = entroPago(k); if (e <= fb) return;
+      var e = llegoPago(k); if (e <= fb) return;
       fijos.forEach(function (f) {
         var m = marca(k, 'fijo:' + f.id); if (!(m && m.hecho)) return;
         if (enR15(k) && !d.tarjeta) { if (!m.pagado) return; out.push({ fecha: m.pagado, monto: Number(m.monto) || 0, tipo: 'ritual' }); return; }
@@ -3480,7 +3486,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     if (doc.entro && !Object.keys(doc.marcas).some(function (k) { return /^(ing:|fijo:|bol:|cajita$)/.test(k) && doc.marcas[k] && doc.marcas[k].hecho; })) delete doc.entro;
     doc.actualizado = ahoraISO();
     guardar('pagos', inicio, doc);
-    if (adelanto) toast('Pago recibido hoy: la quincena nueva empieza mañana.');
+    if (adelanto) toast(diasEntre(hoy(), inicio) > 10 ? 'Pago recibido hoy: la plata ya cuenta. Su quincena sigue igual hasta el ' + fCorta(inicio) + '.' : 'Pago recibido hoy: la quincena nueva empieza mañana.');
   }
 
   var toastTimer = null;
@@ -5008,6 +5014,8 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       av += '<div class="aviso entro"><label for="entroF" class="e-font-weight-600">Le entró antes del ' + fCorta(p.inicio) + '. ¿Qué día?</label>' +
         '<input type="date" id="entroF" data-entro="' + esc(p.inicio) + '" value="' + esc(docP.entro) + '" min="' + addDias(p.inicio, -10) + '" max="' + esc(p.inicio) + '">' +
         '<span>Su quincena nueva empezó el ' + fLarga(p.desde) + '.</span></div>';
+    } else if (docP && docP.entro && llegoPago(p.inicio) < p.inicio) {
+      av += '<p class="aviso">Le entró el ' + fLarga(docP.entro) + ', antes de tiempo: la plata ya cuenta y la quincena empieza el ' + fLarga(p.desde) + ', como siempre.</p>';
     } else if (p.inicio > t0p && diasEntre(t0p, p.inicio) <= 10 && !ritualEmpezado(p)) {
       av += '<p class="aviso">Es el ' + fLarga(p.inicio) + '. Si ya le entró, marque los pasos: la quincena nueva empieza mañana.</p>';
     }
@@ -5071,6 +5079,8 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
       av += '<div class="aviso entro"><label for="entroF" class="e-font-weight-600">Le entró antes del ' + fCorta(p.inicio) + '. ¿Qué día?</label>' +
         '<input type="date" id="entroF" data-entro="' + esc(p.inicio) + '" value="' + esc(docP.entro) + '" min="' + addDias(p.inicio, -10) + '" max="' + esc(p.inicio) + '">' +
         '<span>Su quincena nueva empezó el ' + fLarga(p.desde) + '.</span></div>';
+    } else if (docP && docP.entro && llegoPago(p.inicio) < p.inicio) {
+      av += '<p class="aviso">Le entró el ' + fLarga(docP.entro) + ', antes de tiempo: la plata ya cuenta y la quincena empieza el ' + fLarga(p.desde) + ', como siempre.</p>';
     } else if (p.inicio > t0p && diasEntre(t0p, p.inicio) <= 10 && !ritualEmpezado(p)) {
       av += '<p class="aviso">Es el ' + fLarga(p.inicio) + '. Si ya le entró, márquelo: la quincena nueva empieza mañana.</p>';
     }
@@ -9298,7 +9308,7 @@ button.cc-tot:focus-visible { outline: 2px solid var(--sol); outline-offset: 4px
     var fij = {}; planL('fijos').forEach(function (f) { fij[f.id] = f; });
     var ing = {}; planL('ingresos').forEach(function (i) { ing[i.id] = i; });
     Object.keys(S.pagos).forEach(function (k) {
-      var mk = (S.pagos[k] && S.pagos[k].marcas) || {}, e = entroPago(k);
+      var mk = (S.pagos[k] && S.pagos[k].marcas) || {}, e = llegoPago(k);
       Object.keys(mk).forEach(function (key) {
         var m = mk[key]; if (!m || !m.hecho) return;
         var v = Number(m.monto) || 0, x = { mk: { k: k, m: m }, tipo: 'ritual' };
